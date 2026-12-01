@@ -404,6 +404,8 @@ const sess={ get(){ try{ return JSON.parse(sessionStorage.getItem(BOT_KEY)); }ca
 const QUICK=['View Menu','Place an Order','Track My Order','Opening Hours','Contact Restaurant'];
 const FOLLOW=QUICK;
 const QUICK_SET=new Set(QUICK);
+const MENU_CATS=Object.keys(CATS).filter(k=>k!=='all'&&ITEMS.some(i=>i.cat===k));
+const MENU_PROMPT='Here is our delicious menu! Please select your preferred food category.';
 const WELCOME="Hi! Welcome to Foodies Restaurant. I'm your Foodie Assistant. I can help you explore our menu, recommend delicious dishes, place orders and answer your questions. How can I help you today?";
 const FALLBACK="I'm sorry, I couldn't understand your question. I can help you with food recommendations, menu prices, ordering, restaurant timings and contact information.";
 const G={ menu:{label:'📖 Open Menu',go:'menu'}, cart:{label:'🛒 View Cart',go:'cart'}, checkout:{label:'✅ Go to Checkout',go:'details'}, orders:{label:'📦 Open My Orders',go:'orders'}, contact:{label:'📞 Contact Page',go:'contact'}, about:{label:'ℹ️ About Us',go:'about'} };
@@ -446,7 +448,7 @@ const info=l=>{ const li=$$('#view-contact .info li').find(x=>x.querySelector('b
 const pickNames=ns=>ns.map(n=>ITEMS.find(i=>i.name===n)).filter(Boolean);
 const RECO={ veg:['Paneer Butter Masala','Palak Paneer','Dal Makhani','Malai Kofta','Chilli Paneer','Hara Bhara Kebab'], nonveg:['Special Chicken Biryani','Boneless Butter Chicken','Mutton Seekh Kebab','Chicken 65','Apollo Fish','Golden Fried Prawns'],
   main:['Paneer Butter Masala','Boneless Butter Chicken','Dal Makhani','Special Chicken Biryani','Special Mutton Biryani','North Indian Thali'], family:['Chicken Biryani Family Pack','Mutton Biryani Family Pack','Special Chicken Biryani','Malai Kofta','Chicken Reshmi Kebab','Paneer 65'] };
-const R=(text,o={})=>({ text, items:(o.items||[]).map(i=>i.id), go:o.go||[], chips:o.chips||FOLLOW });
+const R=(text,o={})=>({ text, items:(o.items||[]).map(i=>i.id), go:o.go||[], chips:o.chips||FOLLOW, ...(o.cats?{cats:o.cats}:{}), ...(o.backToCats?{backToCats:true}:{}), ...(o.continueShop?{continueShop:true}:{}) });
 const goView=v=>{ if(location.hash==='#'+v) route(); else location.hash='#'+v; };
 const range=l=>l.length?`${money(Math.min(...l.map(i=>i.price)))}–${money(Math.max(...l.map(i=>i.price)))}`:'';
 const lineOf=i=>`• ${i.name}: ${money(i.price)}`;
@@ -468,10 +470,11 @@ function answer(raw){
   const diet=has('nonveg')?'nonveg':has('veg')?'veg':'';
   const dietF=l=>diet==='nonveg'?l.filter(i=>!i.veg):diet==='veg'?l.filter(i=>i.veg):l;
   const named=ITEMS.some((it,k)=>ITEM_TOK[k].every(t=>Wset.has(t)));   // a dish name was typed, so it wins over category words
-  const catKey=has('starter')?'starters':(!named&&has('kebab'))?'kebabs':(!named&&has('pack'))?'family':(!named&&has('curry'))?'curries':has('icecream')?'icecream':has('drink')?'drinks':(has('meal')&&diet)?diet:'';
+  const catKey=has('starter')?'starters':(!named&&has('kebab'))?'kebabs':(!named&&has('pack'))?'family':(!named&&has('curry'))?'curries':(!named&&has('biryani')&&Wset.has('special'))?'biryani':has('icecream')?'icecream':has('drink')?'drinks':(has('meal')&&diet)?diet:'';
   if(has('thanks')&&W.length<=4) return R("You're welcome! 😊 Is there anything else I can help you with?");
   if(has('bye')&&W.length<=3) return R('Goodbye! Enjoy your meal at Foodies Restaurant. 👋',{chips:[]});
   if(has('greet')&&W.length<=4) return R('Hello! 👋 Great to see you at Foodies Restaurant. What would you like to do?',{chips:QUICK});
+  if(n==='view menu'||n==='open menu') return R(MENU_PROMPT,{cats:MENU_CATS,chips:[]});
   const trackIt=has('track')||/\b(status|history)\b/.test(n)||(/\bwhere\b/.test(n)&&has('order'))||(/\bmy orders?\b/.test(n)&&!/\b(place|how|want|make|can i|to)\b/.test(n));
   if(trackIt){ if(n==='track my order'&&view!=='orders') goView('orders'); return trackReply(); }
   if(has('hours')&&!has('cart','checkout','menu','order')){
@@ -524,7 +527,7 @@ function answer(raw){
   }
   if(catKey){
     const l=dietF(ITEMS.filter(i=>i.cat===catKey));
-    return R(`Here are our **${CATS[catKey]}** (${l.length} dishes, ${range(l)}):`,{items:l,go:[G.cart,G.menu]});
+    return R(`Here are our **${CATS[catKey]}** (${l.length} dishes, ${range(l)}):`,{items:l,go:[G.cart],backToCats:true});
   }
   if(has('meal')) return R('We have **Veg Meals** and **Non-Veg Meals**. Type "veg meals" or "non-veg meals" to see the dishes and prices, or open the menu.',{go:[G.menu]});
   const keys=W.filter(w=>!GENERIC.has(w)&&ITEM_WORDS.has(w));
@@ -533,10 +536,6 @@ function answer(raw){
     if(l.length) return R(`Yes! We have **${l.length}** matching dish${l.length>1?'es':''}:\n${l.slice(0,8).map(lineOf).join('\n')}`,{items:l.slice(0,8),go:[G.cart]});
   }
   if(has('food','menu','price')){
-    if(n==='view menu'||n==='open menu'){
-      if(view!=='menu') goView('menu');
-      return R("I've opened the restaurant menu for you! Browse dishes by category on the page, or ask me here about any dish, price or recommendation.",{go:[G.menu]});
-    }
     const cats=Object.keys(CATS).filter(k=>k!=='all').map(k=>{ const l=ITEMS.filter(i=>i.cat===k); return `• **${CATS[k]}**: ${l.length} dishes, ${range(l)}`; });
     return R(`Here's what we serve:\n${cats.join('\n')}\n\nAsk me about any dish, category or price (e.g. "price of chicken biryani" or "veg meals").`,{go:[G.menu]});
   }
@@ -554,14 +553,27 @@ function botMsgHTML(m,showChips){
   const time=new Date(m.ts).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
   let h=`<div class="m ${m.from}"><div class="bub">${botFmt(m.text)}</div>`;
   if(m.items&&m.items.length) h+=`<div class="bcards">${m.items.map(id=>ITEMS[id]?botCard(ITEMS[id]):'').join('')}</div>`;
-  if(m.go&&m.go.length) h+=`<div class="chips2">${m.go.map(g=>g.href?`<a class="chip go" href="${esc(g.href)}">${esc(g.label)}</a>`:`<button type="button" class="chip go" data-go="${g.go}">${esc(g.label)}</button>`).join('')}</div>`;
+  if(m.cats&&m.cats.length) h+=`<div class="chips2">${m.cats.map(k=>CATS[k]?`<button type="button" class="chip bcat" data-botcat="${esc(k)}">${esc(CATS[k])}</button>`:'').join('')}</div>`;
+  if((m.go&&m.go.length)||m.continueShop||m.backToCats){
+    h+='<div class="chips2">';
+    if(m.go&&m.go.length) h+=m.go.map(g=>g.href?`<a class="chip go" href="${esc(g.href)}">${esc(g.label)}</a>`:`<button type="button" class="chip go" data-go="${g.go}">${esc(g.label)}</button>`).join('');
+    if(m.continueShop) h+='<button type="button" class="chip" data-bc="continue">Continue Shopping</button>';
+    if(m.backToCats) h+='<button type="button" class="chip bback" data-bc="categories">← Back to Categories</button>';
+    h+='</div>';
+  }
   if(showChips&&m.chips&&m.chips.length) h+=`<div class="chips2">${m.chips.map(c=>`<button type="button" class="chip" data-bot="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
   return h+`<time>${time}</time></div>`;
 }
 function botRender(){
   const log=$('#botLog'); let last=-1; bot.msgs.forEach((m,i)=>{ if(m.from==='bot') last=i; });
   log.innerHTML=bot.msgs.map((m,i)=>botMsgHTML(m,i===last&&!botTyping)).join('')+(botTyping?'<div class="m bot"><div class="bub typing" aria-label="Foodie Assistant is typing"><span></span><span></span><span></span></div></div>':'');
-  log.scrollTop=log.scrollHeight; syncCards();
+  const lastMsg=bot.msgs[bot.msgs.length-1];
+  if(!botTyping&&lastMsg&&lastMsg.items&&lastMsg.items.length>3&&log.lastElementChild){
+    log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-log.offsetTop-8);
+  }else{
+    log.scrollTop=log.scrollHeight;
+  }
+  syncCards();
 }
 function botPush(m){ bot.msgs.push({...m,ts:Date.now()}); bot.msgs=bot.msgs.slice(-60); sess.set(bot); botRender(); }
 function botState(s){
@@ -572,6 +584,21 @@ function botState(s){
   if(s==='open'){ botRender(); $('#botIn').focus(); }
 }
 function botWelcome(){ bot.msgs=[]; botPush({from:'bot',text:WELCOME,chips:QUICK}); }
+function botShowMenu(){ botPush({from:'bot',...R(MENU_PROMPT,{cats:MENU_CATS,chips:[]})}); }
+function botPickCat(k){
+  if(!CATS[k]) return;
+  const items=ITEMS.filter(i=>i.cat===k);
+  botPush({from:'user',text:CATS[k]});
+  botQueue=botQueue.then(async()=>{
+    botTyping=true; botRender(); await botDelay(350);
+    botTyping=false;
+    botPush({from:'bot',...R(`Here are our **${CATS[k]}** (${items.length} item${items.length>1?'s':''}):`,{items,backToCats:true,chips:[]})});
+  });
+}
+function botAddedToCart(it){
+  const n=count();
+  botPush({from:'bot',...R(`✅ **${it.name}** (${money(it.price)}) has been added to your cart!\nCart: **${n} item${n>1?'s':''}** · **${money(subtotal())}**`,{go:[G.cart],continueShop:true,chips:[]})});
+}
 function botSend(text){
   text=String(text).trim().slice(0,200); if(!text) return;
   botPush({from:'user',text});
@@ -602,12 +629,13 @@ function botInit(){
       if(a==='close') botState('closed'); else if(a==='min') botState('min');
       else if(a==='clear'){ botWelcome(); toast('Chat cleared'); }
       else if(a==='options') botPush({from:'bot',text:'Here are the things I can help with:',chips:QUICK});
+      else if(a==='categories'||a==='continue') botShowMenu();
       return;
     }
+    if(b&&b.dataset.botcat){ botPickCat(b.dataset.botcat); return; }
     if(b&&b.dataset.bot){
       const q=b.dataset.bot;
-      if(q==='View Menu'){ goView('menu'); if(window.innerWidth<700) botState('min'); }
-      else if(q==='Track My Order'){ goView('orders'); if(window.innerWidth<700) botState('min'); }
+      if(q==='Track My Order'){ goView('orders'); if(window.innerWidth<700) botState('min'); }
       botSend(q); return;
     }
     if(b&&b.dataset.go&&window.innerWidth<700) botState('min');       // keep the page visible after navigating on small screens
@@ -621,7 +649,7 @@ function botInit(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,a'); if(!t) return;
   const d=t.dataset;
-  if(d.add){ cart[d.add]=(cart[d.add]||0)+1; saveCart(); toast(`${ITEMS[d.add].name} added to cart`); }
+  if(d.add){ cart[d.add]=(cart[d.add]||0)+1; saveCart(); toast(`${ITEMS[d.add].name} added to cart`); if(t.closest('#botWin')&&ITEMS[d.add]) botAddedToCart(ITEMS[d.add]); }
   else if(d.cq) changeQty(+d.id,+d.cq);
   else if(d.rm){ delete cart[d.rm]; delete inst[d.rm]; saveCart(); toast('Item removed'); }
   else if(d.cat){ cat=d.cat; renderMenu(); }
