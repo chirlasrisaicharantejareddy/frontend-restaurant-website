@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foodies Restaurant – Good Food, Great Taste, Happy Moments!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<div id="loader" aria-hidden="true"><span>🍛</span><p>Heating the tawa…</p></div>
+
+<header class="top">
+  <a class="logo" href="#home" aria-label="Foodie's Restaurant, go to homepage"><img src="assets/images/foodies-logo.png" alt="Foodie's Restaurant, Indian Multi-Cuisine" width="1536" height="1024"></a>
+  <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">☰</button>
+  <nav id="nav">
+    <a href="#home" data-nav="home">Home</a>
+    <a href="#menu" data-nav="menu">Menu</a>
+    <a href="#about" data-nav="about">About Us</a>
+    <a href="#contact" data-nav="contact">Contact</a>
+    <a href="#orders" data-nav="orders">My Orders</a>
+  </nav>
+  <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
+</header>
+
+<main>
+<section class="view" id="view-home">
+  <div class="hero">
+    <div class="hero-in">
+      <p class="tag">Good Food, Great Taste, Happy Moments!</p>
+      <h1>Welcome to Foodies Restaurant</h1>
+      <p class="sub">Taste the Happiness in Every Bite!</p>
+      <div class="btns"><a class="btn" href="#menu">Explore Menu</a><button class="btn ghost" id="orderNow">Order Now</button></div>
+    </div>
+  </div>
+  <div class="wrap"><h2>Popular dishes</h2><div class="grid" id="popular"></div></div>
+</section>
+
+<section class="view wrap" id="view-menu" hidden>
+  <h2>Our menu</h2>
+  <div class="tools">
+    <input type="search" id="search" placeholder="Search dishes by name" aria-label="Search dishes">
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid" id="menuGrid"></div>
+  <p class="empty" id="noMatch" hidden>No dishes match your search. Try another name or choose All.</p>
+</section>
+
+<section class="view wrap narrow" id="view-about" hidden>
+  <h2>About Foodies Restaurant</h2>
+  <p>Foodies Restaurant serves honest Indian food made the way families cook it at home: slow-simmered curries, fragrant biryanis and crisp starters, ready for dine-in memories wherever you eat them.</p>
+  <div class="facts">
+    <div><h3>Quality and taste</h3><p>Every recipe is tasted and tuned before it reaches the menu, so a dish tastes the same on every order.</p></div>
+    <div><h3>Fresh ingredients</h3><p>Vegetables, spices and meats are sourced fresh and prepared the same day.</p></div>
+    <div><h3>Hygienic preparation</h3><p>Clean kitchens, gloved hands and strict food-safety routines from prep to packing.</p></div>
+    <div><h3>Friendly service</h3><p>Our team treats every guest like family and fixes problems quickly.</p></div>
+  </div>
+</section>
+
+<section class="view wrap narrow" id="view-contact" hidden>
+  <h2>Contact us</h2>
+  <div class="two">
+    <ul class="info">
+      <li><b>Restaurant</b> Foodies Restaurant</li>
+      <li><b>Phone</b> <a href="tel:+918374554966">+91 8374554966</a></li>
+      <li><b>Email</b> <a href="mailto:chirlacharan8@gmail.com">chirlacharan8@gmail.com</a></li>
+      <li><b>Address</b> Gollamma Street, Arthamuru</li>
+      <li><b>Opening hours</b> 11:00 AM to 11:00 PM</li>
+    </ul>
+    <form id="contactForm" novalidate>
+      <label>Name<input name="name" autocomplete="name"><small class="err"></small></label>
+      <label>Email<input name="email" type="email" autocomplete="email"><small class="err"></small></label>
+      <label>Message<textarea name="message" rows="4"></textarea><small class="err"></small></label>
+      <button class="btn" type="submit">Send message</button>
+    </form>
+  </div>
+</section>
+
+<section class="view wrap" id="view-orders" hidden>
+  <h2>My orders</h2>
+  <p class="note">Order tracking is a demonstration: statuses advance automatically with time and are not real-time updates from the restaurant.</p>
+  <div id="ordersList"></div>
+</section>
+
+<section class="view wrap" id="view-cart" hidden>
+  <div class="steps"></div>
+  <h2>Your cart</h2>
+  <div id="cartBody"></div>
+</section>
+
+<section class="view wrap narrow" id="view-details" hidden>
+  <div class="steps"></div>
+  <h2>Customer details</h2>
+  <form id="detailsForm" novalidate>
+    <fieldset class="opts"><legend>Order type</legend>
+      <div class="optgrid">
+        <label class="opt"><input type="radio" name="type" value="dinein" checked><span><i aria-hidden="true">🍽️</i>Dine-In</span></label>
+        <label class="opt"><input type="radio" name="type" value="takeaway"><span><i aria-hidden="true">🥡</i>Takeaway</span></label>
+        <label class="opt"><input type="radio" name="type" value="delivery"><span><i aria-hidden="true">🛵</i>Home Delivery</span></label>
+      </div>
+    </fieldset>
+    <label>Customer name<input name="name" autocomplete="name"><small class="err"></small></label>
+    <label>Mobile number<input name="mobile" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit number"><small class="err"></small></label>
+    <label data-for="dinein">Table number<input name="table" maxlength="5" placeholder="e.g. 7"><small class="err"></small></label>
+    <label data-for="dinein">Number of guests<input name="guests" type="number" min="1" max="20" inputmode="numeric" placeholder="1 to 20"><small class="err"></small></label>
+    <label data-for="takeaway" hidden>Preferred pickup time<input name="pickup" type="time" min="11:00" max="23:00"><small class="err"></small></label>
+    <label data-for="delivery" hidden>House / flat number<input name="house" autocomplete="address-line1"><small class="err"></small></label>
+    <label data-for="delivery" hidden>Street<input name="street" autocomplete="address-line2"><small class="err"></small></label>
+    <label data-for="delivery" hidden>Area<input name="area"><small class="err"></small></label>
+    <label data-for="delivery" hidden>City<input name="city" autocomplete="address-level2"><small class="err"></small></label>
+    <label data-for="delivery" hidden>PIN code<input name="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code"><small class="err"></small></label>
+    <label data-for="delivery" hidden>Landmark (optional)<input name="landmark"><small class="err"></small></label>
+    <div class="nav2"><button class="btn ghost dark" type="button" data-go="cart">Back to cart</button><button class="btn" type="submit">Continue to Order Summary</button></div>
+  </form>
+</section>
+
+<section class="view wrap" id="view-summary" hidden>
+  <div class="steps"></div>
+  <h2>Order summary</h2>
+  <div id="sumBody"></div>
+</section>
+
+<section class="view wrap" id="view-payment" hidden>
+  <div class="steps"></div>
+  <h2>Payment</h2>
+  <div id="payBody"></div>
+</section>
+
+<section class="view wrap narrow" id="view-confirm" hidden>
+  <div class="steps"></div>
+  <div id="confirmBox"></div>
+</section>
+</main>
+
+<div id="cartBar" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <p class="flogo">Foodies Restaurant</p>
+  <p>Good Food, Great Taste, Happy Moments!</p>
+  <div class="social"><a href="#" data-soc="Facebook">Facebook</a><a href="#" data-soc="Instagram">Instagram</a><a href="#" data-soc="X">X</a><a href="#" data-soc="YouTube">YouTube</a></div>
+  <small>© <span id="yr"></span> Foodies Restaurant. Demo website; prices and details are placeholders.</small>
+</footer>
+<button id="botFab" aria-label="Open Foodie Assistant chat" aria-expanded="false"><span aria-hidden="true">🤖</span></button>
+<div id="botHint" role="note" hidden>Need help? Ask Foodie!</div>
+<section id="botWin" role="dialog" aria-label="Foodie Assistant chat" hidden>
+  <header class="bhead" id="botHead">
+    <div class="bttl"><span class="bav" aria-hidden="true">🤖</span><div><b>Foodie Assistant</b><small>Automated assistant · predefined replies</small></div></div>
+    <div class="bbtns">
+      <button type="button" data-bc="clear" title="Clear chat" aria-label="Clear chat">🗑️</button>
+      <button type="button" data-bc="min" title="Minimize" aria-label="Minimize chat">–</button>
+      <button type="button" data-bc="close" title="Close" aria-label="Close chat">✕</button>
+    </div>
+  </header>
+  <div id="botLog" aria-live="polite"></div>
+  <form id="botForm" autocomplete="off">
+    <button type="button" class="bopt" data-bc="options" title="Show quick options" aria-label="Show quick options">☰</button>
+    <input id="botIn" maxlength="200" placeholder="Type your question…" aria-label="Type your message">
+    <button class="btn" type="submit">Send</button>
+  </form>
+  <p class="bnote">Automated assistant. Order details are stored only in this browser (demo), not real-time restaurant tracking.</p>
+</section>
+<script src="script.js?v=3"></script>
+</body>
+</html>

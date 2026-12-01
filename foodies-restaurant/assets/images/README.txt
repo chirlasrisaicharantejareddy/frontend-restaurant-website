@@ -1,0 +1,1 @@
+Photos cropped from the reference images supplied. File names match dish names (lowercase, hyphens). Replace any file with your own photo of the same name. Cold Coffee uses a group drinks photo; Mango Juice uses the orange drink photo.

@@ -1,0 +1,637 @@
+'use strict';
+/* ---------- Data (prices are sample values; edit freely) ---------- */
+const CATS = { all:'All', veg:'Veg Meals', nonveg:'Non-Veg Meals', starters:'Starters', kebabs:'Special Kebabs', curries:'Curries', biryani:'Special Biryani', family:'Family Packs', icecream:'Ice Creams', drinks:'Cool Drinks' };
+// [category, name, description, price ₹, veg?, emoji]
+const RAW = [
+ ['veg','South Indian Veg Meals','Rice, sambar, rasam, curries, poriyal, curd and papad',160,1,'🍛'],
+ ['veg','North Indian Thali','Dal, paneer, roti, jeera rice, raita and sweet',220,1,'🍽️'],
+ ['veg','Paneer Butter Masala','Soft paneer in a rich, creamy tomato gravy',210,1,'🧈'],
+ ['veg','Veg Biryani','Basmati rice layered with vegetables and whole spices',180,1,'🍚'],
+ ['veg','Veg Fried Rice','Wok-tossed rice with crunchy vegetables',150,1,'🥡'],
+ ['veg','Chapati with Curry','Two soft chapatis with a seasonal vegetable curry',130,1,'🫓'],
+ ['nonveg','Chicken Biryani','Dum-cooked basmati rice with spiced chicken',240,0,'🍗'],
+ ['nonveg','Mutton Biryani','Tender mutton slow-cooked with fragrant rice',320,0,'🍖'],
+ ['nonveg','Chicken Meals','Rice, chicken curry, fry, sides and curd',230,0,'🍛'],
+ ['nonveg','Fish Meals','Rice with fish curry, fish fry and sides',260,0,'🐟'],
+ ['nonveg','Chicken Curry','Home-style chicken curry in a spicy masala',200,0,'🍲'],
+ ['nonveg','Egg Biryani','Aromatic biryani topped with masala eggs',190,0,'🥚'],
+ ['starters','Chicken 65','Crispy, spicy fried chicken with curry leaves',220,0,'🍗'],
+ ['starters','Chicken Lollipop','Frenched wings in a tangy red coating',240,0,'🍢'],
+ ['starters','Paneer Tikka','Marinated paneer grilled in a tandoor',210,1,'🧀'],
+ ['starters','Gobi Manchurian','Crisp cauliflower in a sweet-spicy sauce',170,1,'🥦'],
+ ['starters','Chilli Chicken','Chicken tossed with peppers, onion and chilli',230,0,'🌶️'],
+ ['starters','Crispy Corn','Golden fried sweet corn with pepper and spice',150,1,'🌽'],
+ ['icecream','Vanilla','Classic creamy vanilla scoop',60,1,'🍦'],
+ ['icecream','Chocolate','Rich dark chocolate ice cream',70,1,'🍫'],
+ ['icecream','Strawberry','Fresh strawberry swirl',70,1,'🍓'],
+ ['icecream','Butterscotch','Caramel butterscotch with crunchy bits',75,1,'🍨'],
+ ['icecream','Black Currant','Tangy black currant with fruit pieces',75,1,'🫐'],
+ ['drinks','Coca-Cola','Chilled 300 ml bottle',40,1,'🥤'],
+ ['drinks','Sprite','Chilled 300 ml bottle',40,1,'🥤'],
+ ['drinks','Thums Up','Chilled 300 ml bottle',40,1,'🥤'],
+ ['drinks','Fresh Lime Soda','Sweet or salted, freshly made',60,1,'🍋'],
+ ['drinks','Mango Juice','Thick, chilled mango juice',70,1,'🥭'],
+ ['drinks','Cold Coffee','Blended coffee with milk and ice',90,1,'☕'],
+ // New dishes (appended so existing item numbers, carts and saved orders stay valid)
+ ['starters','Chilli Paneer','Paneer cubes tossed in a fiery chilli-garlic sauce with peppers',229,1,'🌶️'],
+ ['starters','Baby Corn Manchurian','Crunchy baby corn in a tangy, spicy Manchurian glaze',199,1,'🌽'],
+ ['starters','Paneer 65','Crisp-fried paneer in a spicy South Indian masala',229,1,'🧀'],
+ ['starters','Hara Bhara Kebab','Spinach and green pea patties, pan-seared with mint chutney',249,1,'🥬'],
+ ['starters','Golden Fried Prawns','Juicy prawns in a crisp golden, spiced coating',349,0,'🍤'],
+ ['starters','Apollo Fish','Boneless fish bites in a fiery chilli and curry-leaf masala',329,0,'🐟'],
+ ['starters','Pepper Chicken','Chicken stir-fried with crushed black pepper and curry leaves',279,0,'🍗'],
+ ['starters','Chicken Manchurian','Chicken balls in a tangy, spicy Indo-Chinese sauce',269,0,'🍗'],
+ ['kebabs','Chicken Reshmi Kebab','Silky chicken kebabs in a creamy cashew and cream marinade',299,0,'🍢'],
+ ['kebabs','Chicken Kalmi Kebab','Smoky tandoori chicken drumsticks marinated in spiced yogurt',329,0,'🍗'],
+ ['kebabs','Mutton Seekh Kebab','Minced mutton with herbs and spices, grilled on skewers',369,0,'🍢'],
+ ['kebabs','Chicken Garlic Kebab','Tender chicken tikka with roasted garlic and fresh herbs',299,0,'🧄'],
+ ['curries','Palak Paneer','Soft paneer in a smooth, velvety spinach gravy',229,1,'🥬'],
+ ['curries','Malai Kofta','Creamy paneer dumplings in a rich, mildly sweet gravy',249,1,'🍲'],
+ ['curries','Dal Makhani','Black lentils slow-simmered overnight with butter and cream',189,1,'🫕'],
+ ['curries','Boneless Butter Chicken','Tender boneless chicken in a silky tomato-butter gravy',329,0,'🧈'],
+ ['biryani','Special Chicken Biryani','Our signature dum biryani with a juicy chicken leg piece',349,0,'🍗'],
+ ['biryani','Special Mutton Biryani','Slow-cooked mutton on saffron rice with a tender bone-in piece',399,0,'🍖'],
+ ['family','Chicken Biryani Family Pack','Generous dum chicken biryani, perfect for sharing with the family',699,0,'🍚'],
+ ['family','Mutton Biryani Family Pack','Royal mutton biryani in a big sharing pack for the whole family',799,0,'🍖']
+];
+/* Optional: paste a photo link for any dish, using the dish name in lowercase with hyphens.
+   Example: 'vanilla': 'https://your-photo-link.jpg'. Dishes not listed use assets/images/<name>.jpg */
+const IMAGE_URLS = {
+  // 'veg-biryani': '',
+  // 'vanilla': '',
+};
+const photo = slug => IMAGE_URLS[slug] || (window.IMG_DATA && window.IMG_DATA[slug]) || 'assets/images/' + slug + '.jpg';
+const ITEMS = RAW.map((a,i)=>({ id:i, cat:a[0], name:a[1], desc:a[2], price:a[3], veg:a[4], icon:a[5],
+  img:photo(a[1].toLowerCase().replace(/[^a-z0-9]+/g,'-')) }));
+const POPULAR = ['Chicken Biryani','Paneer Butter Masala','Chicken 65','Mutton Biryani','Paneer Tikka','Butterscotch'];
+const VIEWS = ['home','menu','about','contact','orders','cart','details','summary','payment','confirm'];
+
+/* ---------- Helpers ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const money = n=>'₹'+Number(n).toLocaleString('en-IN');
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)); return v ?? d; }catch{ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} }
+};
+
+/* ---------- Settings (demo values, edit freely) ---------- */
+const TAX_RATE = 0.05;      // GST on food (5%)
+const DELIVERY_FEE = 40;    // ₹ flat charge for Home Delivery only
+const COUPONS = {
+  FOODIE10:{pct:10,max:100,min:200,text:'10% off up to ₹100 on orders of ₹200 or more'},
+  WELCOME50:{flat:50,min:300,text:'₹50 off on orders of ₹300 or more'}
+};
+const TYPES = { dinein:{label:'Dine-In',icon:'🍽️'}, takeaway:{label:'Takeaway',icon:'🥡'}, delivery:{label:'Home Delivery',icon:'🛵'} };
+const PAYS = { upi:{label:'UPI',icon:'📲',online:1}, gpay:{label:'Google Pay',icon:'🟢',online:1}, phonepe:{label:'PhonePe',icon:'🟣',online:1},
+  card:{label:'Credit / Debit Card',icon:'💳',online:1}, cod:{label:'Cash on Delivery',icon:'💵'}, restaurant:{label:'Pay at Restaurant',icon:'🏪'} };
+const payOptions = t=>['upi','gpay','phonepe','card',t==='delivery'?'cod':'restaurant'];
+const FLOW = {
+  delivery:['Order Placed','Confirmed','Preparing','Out for Delivery','Delivered'],
+  takeaway:['Order Placed','Confirmed','Preparing','Ready for Pickup','Completed'],
+  dinein:['Order Placed','Confirmed','Preparing','Served','Completed'] };
+const MINS = [0,.5,1.5,3,5]; // demo: minutes before each stage
+const STEPS = ['Cart','Customer Details','Order Summary','Payment','Confirmation'];
+const STEP_OF = {cart:0,details:1,summary:2,payment:3,confirm:4};
+
+/* ---------- State ---------- */
+let cart = store.get('fd_cart',{}), inst = store.get('fd_inst',{}), coupon = store.get('fd_coupon','');
+let draft = store.get('fd_draft',{type:'dinein'}), orders = store.get('fd_orders',[]);
+let view='home', cat='all', query='', toastTimer, placing=false, token='', couponMsg='';
+if(!COUPONS[coupon]) coupon='';
+const saveDraft = ()=>store.set('fd_draft',draft);
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+const lines = ()=>Object.entries(cart).map(([id,qty])=>({item:ITEMS[id],qty})).filter(l=>l.item&&l.qty>0);
+const count = ()=>lines().reduce((s,l)=>s+l.qty,0);
+const subtotal = ()=>lines().reduce((s,l)=>s+l.qty*l.item.price,0);
+function discountOf(sub){
+  const c=COUPONS[coupon]; if(!c||sub<c.min) return 0;
+  return c.flat?c.flat:Math.min(c.max,Math.round(sub*c.pct/100));
+}
+function calc(t){
+  const sub=subtotal(), discount=discountOf(sub), tax=Math.round((sub-discount)*TAX_RATE), fee=t==='delivery'?DELIVERY_FEE:0;
+  return {sub,discount,code:discount?coupon:'',tax,fee,total:sub-discount+tax+fee};
+}
+const typeLabel = t=>TYPES[t]?TYPES[t].icon+' '+TYPES[t].label:t;
+const fmtTime = v=>{ if(!v) return ''; const [h,m]=v.split(':').map(Number); return ((h%12)||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM'); };
+const mini = it=>`<div class="mini"><span aria-hidden="true">${it.icon}</span><img src="${it.img}" alt="${esc(it.name)}" loading="lazy" onerror="this.remove()"></div>`;
+const vd = it=>`<i class="vd ${it.veg?'veg':'nv'}" title="${it.veg?'Veg':'Non-veg'}"></i>`;
+const rows = (c,feeText,label)=>`<div class="pr"><span>Item subtotal</span><span>${money(c.sub)}</span></div>`
+  +(c.discount?`<div class="pr disc"><span>Discount (${esc(c.code)})</span><span>−${money(c.discount)}</span></div>`:'')
+  +`<div class="pr"><span>GST (${Math.round(TAX_RATE*100)}%)</span><span>${money(c.tax)}</span></div>`
+  +`<div class="pr"><span>Delivery charges</span><span>${feeText||money(c.fee)}</span></div>`
+  +`<div class="pr tot"><span>${label||'Grand total'}</span><b>${money(c.total)}</b></div>`;
+
+/* ---------- Menu ---------- */
+function actHTML(id){
+  const q=cart[id];
+  return q?`<div class="qty"><button type="button" data-cq="-1" data-id="${id}" aria-label="Decrease quantity">−</button><output>${q}</output><button type="button" data-cq="1" data-id="${id}" aria-label="Increase quantity">+</button></div><button type="button" class="rmbtn" data-rm="${id}" aria-label="Remove ${esc(ITEMS[id].name)} from cart">Remove from cart</button>`
+          :`<button class="btn" data-add="${id}">Add to cart</button>`;
+}
+function syncCards(){ $$('.act').forEach(a=>{ a.innerHTML=actHTML(a.dataset.id); }); }
+function cardHTML(it){
+  return `<article class="card"><div class="thumb"><span class="ico" aria-hidden="true">${it.icon}</span>
+  <img src="${it.img}" alt="${esc(it.name)}" loading="lazy" onerror="this.remove()">
+  <i class="dot ${it.veg?'veg':'nv'}" title="${it.veg?'Vegetarian':'Non-vegetarian'}"></i></div>
+  <div class="cbody"><h3>${esc(it.name)}</h3><p>${esc(it.desc)}</p>
+  <div class="row"><b>${money(it.price)}</b></div><div class="act" data-id="${it.id}"></div></div></article>`;
+}
+function renderMenu(){
+  const order=Object.keys(CATS);
+  const list = ITEMS.filter(i=>(cat==='all'||i.cat===cat)&&i.name.toLowerCase().includes(query.toLowerCase().trim())).sort((a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat)||a.id-b.id);
+  $('#menuGrid').innerHTML = list.map(cardHTML).join('');
+  $('#noMatch').hidden = list.length>0;
+  $('#chips').innerHTML = Object.entries(CATS).map(([k,v])=>`<button class="${k===cat?'on':''}" data-cat="${k}">${v}</button>`).join('');
+  syncCards();
+}
+function renderPopular(){
+  $('#popular').innerHTML = POPULAR.map(n=>ITEMS.find(i=>i.name===n)).filter(Boolean).map(cardHTML).join('');
+  syncCards();
+}
+
+/* ---------- Cart ---------- */
+function saveCart(){ store.set('fd_cart',cart); store.set('fd_inst',inst); store.set('fd_coupon',coupon); refresh(); }
+function refresh(){ $('#count').textContent=count(); syncCards(); updateBar(); if(view==='cart') renderCart(); }
+function changeQty(id,d){ cart[id]=(cart[id]||0)+d; if(cart[id]<=0){ delete cart[id]; delete inst[id]; } saveCart(); }
+function updateBar(){
+  const bar=$('#cartBar'), n=count(), show=!!n&&['home','menu','about','contact','orders','cart'].includes(view);
+  bar.hidden=!show; document.body.classList.toggle('hasbar',show); if(!show) return;
+  bar.classList.toggle('cartpage',view==='cart');
+  bar.innerHTML=`<span><b>${n} item${n>1?'s':''}</b> · ${money(subtotal())}</span>`
+    +(view==='cart'?'<button class="btn" data-go="details">Proceed to Checkout</button>':'<a class="btn" href="#cart">View Cart</a>');
+}
+const couponHTML = c=>coupon
+  ?`<div class="cpn ok"><span>🏷️ <b>${coupon}</b> ${c.discount?'applied, you save '+money(c.discount):'needs more items ('+COUPONS[coupon].text+')'}</span><button class="lnk" data-coupon="remove">Remove</button></div>`
+  :`<div class="cpn"><div class="cprow"><input id="couponIn" placeholder="Coupon code" maxlength="12" aria-label="Coupon code"><button class="btn" data-coupon="apply">Apply</button></div><small>${esc(couponMsg)||'Demo codes: FOODIE10, WELCOME50'}</small></div>`;
+function applyCoupon(){
+  const code=$('#couponIn').value.trim().toUpperCase(), c=COUPONS[code], s=subtotal();
+  if(!c) couponMsg='Invalid coupon code.';
+  else if(s<c.min) couponMsg=`Add ${money(c.min-s)} more to use ${code}.`;
+  else { coupon=code; couponMsg=''; toast('Coupon applied'); }
+  saveCart();
+}
+function renderCart(){
+  const ls=lines(), el=$('#cartBody');
+  if(!ls.length){ el.innerHTML='<p class="empty">Your cart is empty. Add a dish from the menu to begin.</p><div class="btns row"><button class="btn" data-go="menu">Continue Shopping</button></div>'; return; }
+  const c=calc('dinein');
+  el.innerHTML=`<div class="cols"><div>${ls.map(({item,qty})=>`<article class="citem">${mini(item)}
+    <div class="cinfo"><h3>${esc(item.name)} ${vd(item)}</h3><small>${money(item.price)} each</small>
+    <div class="cact"><div class="qty"><button type="button" data-cq="-1" data-id="${item.id}" aria-label="Decrease ${esc(item.name)}">−</button><output>${qty}</output><button type="button" data-cq="1" data-id="${item.id}" aria-label="Increase ${esc(item.name)}">+</button></div><button class="lnk" data-rm="${item.id}">Remove</button></div>
+    <input class="inst" data-inst="${item.id}" maxlength="80" placeholder="Cooking instructions (e.g. less spicy)" aria-label="Cooking instructions for ${esc(item.name)}" value="${esc(inst[item.id]||'')}"></div>
+    <b>${money(qty*item.price)}</b></article>`).join('')}
+    <button class="btn ghost dark" data-go="menu">Continue Shopping</button></div>
+    <aside class="panel price"><h3>Price details</h3>${couponHTML(c)}${rows(c,'Added at checkout','Total (before delivery)')}
+    <button class="btn wide" data-go="details">Proceed to Checkout</button></aside></div>`;
+}
+
+/* ---------- Customer details ---------- */
+const orderType = ()=>$('#detailsForm input[name=type]:checked').value;
+function setErr(input,msg){
+  input.classList.toggle('bad',!!msg);
+  const e=input.parentElement.querySelector('.err'); if(e) e.textContent=msg||'';
+}
+function errorsFor(d){
+  const e={}, v=k=>String(d[k]??'').trim();
+  if(v('name').length<2) e.name='Enter your full name.';
+  if(!/^[6-9]\d{9}$/.test(v('mobile'))) e.mobile='Enter a valid 10-digit mobile number.';
+  if(d.type==='dinein'){
+    if(!/^[A-Za-z0-9-]{1,5}$/.test(v('table'))) e.table='Enter your table number.';
+    const g=Number(v('guests')); if(!(Number.isInteger(g)&&g>=1&&g<=20)) e.guests='Enter between 1 and 20 guests.';
+  }
+  if(d.type==='takeaway'){
+    const t=v('pickup');
+    if(!t) e.pickup='Choose a pickup time.'; else if(t<'11:00'||t>'23:00') e.pickup='Pickup time must be between 11:00 AM and 11:00 PM.';
+  }
+  if(d.type==='delivery'){
+    if(!v('house')) e.house='Enter your house or flat number.';
+    if(v('street').length<3) e.street='Enter your street name.';
+    if(v('area').length<2) e.area='Enter your area.';
+    if(v('city').length<2) e.city='Enter your city.';
+    if(!/^[1-9]\d{5}$/.test(v('pin'))) e.pin='Enter a valid 6-digit PIN code.';
+  }
+  return e;
+}
+const valid = d=>!Object.keys(errorsFor(d)).length;
+function readForm(){
+  const d={...draft,type:orderType()};
+  [...$('#detailsForm').elements].forEach(el=>{ if(el.name&&el.name!=='type') d[el.name]=el.value; });
+  return d;
+}
+function updateFields(){
+  const t=orderType();
+  $$('#detailsForm [data-for]').forEach(l=>{ l.hidden=l.dataset.for!==t; });
+  $$('#detailsForm .err').forEach(e=>e.textContent=''); $$('#detailsForm .bad').forEach(i=>i.classList.remove('bad'));
+}
+function fillForm(){
+  const f=$('#detailsForm');
+  f.querySelectorAll('input[name=type]').forEach(r=>{ r.checked=r.value===(draft.type||'dinein'); });
+  [...f.elements].forEach(el=>{ if(el.name&&el.name!=='type') el.value=draft[el.name]??''; });
+  updateFields();
+}
+function submitDetails(){
+  draft=readForm(); saveDraft();
+  const e=errorsFor(draft);
+  $$('#detailsForm [name]').forEach(el=>{ if(el.name!=='type') setErr(el,e[el.name]); });
+  if(Object.keys(e).length) return toast('Please fix the highlighted fields.');
+  location.hash='#summary';
+}
+
+/* ---------- Summary, payment, confirmation ---------- */
+const addrOf = o=>[o.house,o.street,o.area,o.city,o.pin].filter(Boolean).join(', ')+(o.landmark?' (near '+o.landmark+')':'');
+function custRows(o){
+  const L=[['Order type',typeLabel(o.type)],['Customer name',o.name],['Mobile',o.mobile]];
+  if(o.type==='dinein') L.push(['Table number',o.table],['Guests',o.guests]);
+  if(o.type==='takeaway'&&o.pickup) L.push(['Pickup time',fmtTime(o.pickup)]);
+  if(o.type==='delivery'){ const a=o.house?addrOf(o):o.address; if(a) L.push(['Delivery address',a]); }
+  return L.map(([k,v])=>`<p class="kv"><b>${k}</b><span>${esc(v)}</span></p>`).join('');
+}
+function renderSummary(){
+  const c=calc(draft.type);
+  $('#sumBody').innerHTML=`<div class="cols"><div>
+   <section class="panel"><div class="ph"><h3>Customer details</h3><button class="lnk" data-go="details">Edit</button></div>${custRows(draft)}</section>
+   <section class="panel"><div class="ph"><h3>Your items</h3><button class="lnk" data-go="cart">Edit cart</button></div>
+   ${lines().map(({item,qty})=>`<div class="sitem">${mini(item)}<div><b>${esc(item.name)}</b> ${vd(item)}<small>${qty} × ${money(item.price)}${inst[item.id]?' · '+esc(inst[item.id]):''}</small></div><b>${money(qty*item.price)}</b></div>`).join('')}</section></div>
+   <aside class="panel price"><h3>Price details</h3>${rows(c)}<button class="btn wide" data-go="payment">Continue to Payment</button><button class="btn ghost dark wide" data-go="details">Back</button></aside></div>`;
+}
+function renderPayment(){
+  token=token||uid();
+  const t=draft.type, c=calc(t), opts=payOptions(t);
+  if(!opts.includes(draft.pay)){ draft.pay=opts[opts.length-1]; saveDraft(); }
+  $('#payBody').innerHTML=`<div class="cols"><section class="panel"><h3>Choose a payment method</h3>
+   <p class="note">${gateway.online?'Online payments are processed securely by Razorpay. Card numbers, UPI PINs and OTPs are entered only in the secure payment window, never on this site.':'Demo mode: no payment gateway is connected, so no money is charged. Never enter card details, OTPs or UPI PINs on this site.'}</p><p class="note" id="payErr" role="alert" hidden></p>
+   ${opts.map(k=>`<label class="payopt"><input type="radio" name="pay" value="${k}" ${draft.pay===k?'checked':''}><span><i aria-hidden="true">${PAYS[k].icon}</i><b>${PAYS[k].label}</b><em>${PAYS[k].online?(gateway.online?'Secure':'Demo'):'Pay later'}</em></span></label>`).join('')}</section>
+   <aside class="panel price"><h3>Price details</h3>${rows(c)}<button class="btn wide" id="placeBtn" data-place>${btnLabel(t,draft.pay)}</button><button class="btn ghost dark wide" data-go="summary">Back</button></aside></div>`;
+}
+const payLabel = o=>PAYS[o.pay]?PAYS[o.pay].label:'Not recorded';
+const api=(url,body)=>fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined})
+  .then(async r=>{ const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||'Request failed'); return j; });
+let gateway={online:false}, paid=null;   // gateway.online becomes true only when the payment server has Razorpay keys
+function initGateway(){
+  if(location.protocol==='file:') return;
+  fetch('/api/config').then(r=>r.ok&&(r.headers.get('content-type')||'').includes('json')?r.json():null)
+    .then(j=>{ if(j&&j.online){ gateway={online:true,keyId:j.keyId}; if(view==='payment') renderPayment(); } }).catch(()=>{});
+}
+const loadCheckout=()=>window.Razorpay?Promise.resolve():new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://checkout.razorpay.com/v1/checkout.js'; s.onload=res; s.onerror=()=>rej(new Error('Could not load the secure payment window. Check your internet connection.')); document.head.appendChild(s); });
+const payBtn=(label,dis)=>{ const b=$('#placeBtn'); if(b){ b.disabled=!!dis; b.textContent=label; } };
+const showPayErr=m=>{ const e=$('#payErr'); if(e){ e.textContent=m||''; e.hidden=!m; } };
+const btnLabel=(t,pay)=>(PAYS[pay]&&PAYS[pay].online&&gateway.online)?`Pay ${money(calc(t).total)} securely`:`Place Order · ${money(calc(t).total)}`;
+function buildOrder(c,pay,payStatus,extra={}){
+  const d=draft, t=d.type, pick=(on,...ks)=>on?Object.fromEntries(ks.map(k=>[k,String(d[k]??'').trim()])):{};
+  const o={ id:'FD'+Date.now().toString(36).toUpperCase()+Math.floor(Math.random()*36).toString(36).toUpperCase(),
+    ts:Date.now(), token, type:t, name:String(d.name).trim(), mobile:String(d.mobile).trim(),
+    ...pick(t==='dinein','table','guests'), ...pick(t==='takeaway','pickup'), ...pick(t==='delivery','house','street','area','city','pin','landmark'),
+    items:lines().map(l=>({id:l.item.id,name:l.item.name,qty:l.qty,price:l.item.price,veg:l.item.veg,instr:inst[l.item.id]||''})),
+    sub:c.sub, discount:c.discount, coupon:c.code, tax:c.tax, fee:c.fee, total:c.total, pay, payStatus, ...extra };
+  if(o.guests) o.guests=Number(o.guests);
+  return o;
+}
+function finishOrder(o){   // the cart is cleared only after the order has been created
+  if(!orders.some(x=>x.token===o.token)){ orders.unshift(o); store.set('fd_orders',orders); cart={}; inst={}; coupon=''; draft.pay=''; saveDraft(); saveCart(); }
+  placing=false; token=''; location.hash='#confirm';
+}
+function placeOrder(){
+  if(paid) return confirmPaid();
+  if(placing||!count()) return;
+  if(!valid(draft)){ location.hash='#details'; return; }
+  const t=draft.type, pay=draft.pay;
+  if(!payOptions(t).includes(pay)) return toast('Choose a payment method.');
+  placing=true; showPayErr('');
+  if(PAYS[pay].online&&gateway.online) return payOnline(t,pay);
+  payBtn('Placing your order…',true);
+  setTimeout(()=>finishOrder(buildOrder(calc(t),pay,PAYS[pay].online?'Paid (demo: no money charged)':pay==='cod'?'Pending: pay cash on delivery':'Pending: pay at the restaurant')),900);
+}
+async function payOnline(t,pay){
+  payBtn('Opening secure payment…',true);
+  const reset=msg=>{ if(paid) return; placing=false; payBtn(btnLabel(t,pay),false); if(msg) toast(msg); };
+  try{
+    const [o]=await Promise.all([api('/api/create-order',{type:t,coupon,items:lines().map(l=>({id:l.item.id,qty:l.qty}))}),loadCheckout()]);
+    const rz=new Razorpay({ key:o.keyId, amount:o.amount, currency:o.currency, order_id:o.orderId, name:'Foodies Restaurant', description:TYPES[t].label+' order',
+      prefill:{name:draft.name,contact:draft.mobile,method:pay==='card'?'card':'upi'}, theme:{color:'#f26a1b'},
+      modal:{ondismiss:()=>reset('Payment cancelled. You were not charged.')},
+      handler:r=>{ paid={r,pay}; confirmPaid(); } });
+    rz.on('payment.failed',()=>reset('Payment failed. Please try again or choose another method.'));
+    rz.open();
+  }catch(e){ reset(e.message||'Could not start the payment.'); }
+}
+async function confirmPaid(){   // server verifies the signature and amount before the order is created
+  placing=true; payBtn('Confirming payment…',true); showPayErr('');
+  try{
+    const v=await api('/api/verify-payment',paid.r), p=paid; paid=null;
+    finishOrder(buildOrder(v.calc,p.pay,'Paid (verified)',{paymentId:v.paymentId,gatewayOrderId:p.r.razorpay_order_id}));
+  }catch(e){
+    placing=false; payBtn('Retry confirming payment',false);
+    showPayErr(`Your payment (ID ${paid.r.razorpay_payment_id}) was received but we could not confirm it yet: ${e.message} Tap the button to retry and do not pay again. If it keeps failing, contact the restaurant with this payment ID.`);
+  }
+}
+const itemsHTML = o=>'<ul class="il">'+o.items.map(i=>`<li>${esc(i.name)} × ${i.qty} – ${money(i.qty*i.price)}${i.instr?` <small>(${esc(i.instr)})</small>`:''}</li>`).join('')+'</ul>';
+const ordTotals = o=>({sub:o.sub??o.subtotal??o.items.reduce((s,i)=>s+i.qty*i.price,0),discount:o.discount||0,code:o.coupon,tax:o.tax||0,fee:o.fee||0,total:o.total});
+function renderConfirm(){
+  const o=orders[0]; if(!o) return;
+  $('#confirmBox').innerHTML=`<div class="panel okbox"><div class="check" aria-hidden="true">✓</div><h2>Order Placed Successfully</h2>
+   <p class="ctr">Order ID <b>${esc(o.id)}</b></p>${custRows(o)}
+   <p class="kv"><b>Payment method</b><span>${esc(payLabel(o))}</span></p><p class="kv"><b>Payment status</b><span>${esc(o.payStatus||'Not recorded')}</span></p>${o.paymentId?`<p class="kv"><b>Payment ID</b><span>${esc(o.paymentId)}</span></p>`:''}
+   <h3>Ordered items</h3>${itemsHTML(o)}${rows(ordTotals(o))}
+   <div class="btns row"><button class="btn" data-go="orders">View My Orders</button><button class="btn ghost dark" data-go="menu">Continue Shopping</button></div></div>`;
+}
+
+/* ---------- My Orders ---------- */
+const stageOf = o=>{ const m=(Date.now()-o.ts)/60000; let i=0; MINS.forEach((x,k)=>{ if(m>=x) i=k; }); return i; };
+const when = o=>new Date(o.ts).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+const timeline = (flow,i)=>`<div class="steps">${flow.map((s,k)=>`<div class="st ${k<i||(k===i&&i===flow.length-1)?'done':k===i?'cur':''}"><i>${k<i||(k===i&&i===flow.length-1)?'✓':k===i?'●':''}</i><span>${s}</span></div>`).join('')}</div>`;
+function renderOrders(){
+  $('#ordersList').innerHTML=orders.length?orders.map(o=>{
+    const flow=FLOW[o.type]||FLOW.delivery, i=stageOf(o);
+    return `<article class="order"><header><div><b>Order ${esc(o.id)}</b><br><small>${when(o)} · ${typeLabel(o.type)}</small></div><span class="badge">${flow[i]}</span></header>
+    ${timeline(flow,i)}<p class="kv"><b>Total</b><b>${money(o.total)}</b></p>
+    <div class="btns row"><button class="btn ghost dark" data-od="${o.id}">View Order Details</button><button class="btn" data-reorder="${o.id}">Reorder</button></div>
+    <div class="odin" id="od-${o.id}" hidden>${custRows(o)}<p class="kv"><b>Payment</b><span>${esc(payLabel(o))}${o.payStatus?' · '+esc(o.payStatus):''}</span></p>${itemsHTML(o)}${rows(ordTotals(o))}</div></article>`;
+  }).join(''):'<p class="empty">You have no orders yet. Visit the menu to place your first one.</p>';
+}
+function reorder(id){
+  const o=orders.find(x=>x.id===id); if(!o) return;
+  o.items.forEach(i=>{ const it=ITEMS.find(x=>x.name===i.name); if(it){ cart[it.id]=(cart[it.id]||0)+i.qty; if(i.instr) inst[it.id]=i.instr; } });
+  saveCart(); toast('Items added to your cart'); location.hash='#cart';
+}
+
+/* ---------- Routing ---------- */
+function route(){
+  let v=location.hash.slice(1)||'home';
+  if(v==='checkout') v='details';
+  if(!VIEWS.includes(v)) v='home';
+  const redirect=(h,msg)=>{ if(msg) toast(msg); v=h; history.replaceState(null,'','#'+h); };
+  if(['details','summary','payment'].includes(v)&&!count()) redirect('cart','Your cart is empty. Add a dish first.');
+  if(['summary','payment'].includes(v)&&!valid(draft)) redirect('details','Please complete your details first.');
+  if(v==='confirm'&&!orders.length) redirect('orders');
+  view=v; document.body.dataset.view=v;
+  $$('.view').forEach(s=>s.hidden=s.id!=='view-'+v);
+  $$('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===v));
+  if(v==='menu') renderMenu();
+  if(v==='cart') renderCart();
+  if(v==='details') fillForm();
+  if(v==='summary') renderSummary();
+  if(v==='payment') renderPayment();
+  if(v==='orders') renderOrders();
+  if(v==='confirm') renderConfirm();
+  if(v in STEP_OF){
+    const a=STEP_OF[v];
+    $$('.steps',$('#view-'+v)).forEach(s=>{ s.innerHTML=STEPS.map((n,i)=>`<div class="st ${i<a||a===4?'done':i===a?'cur':''}"><i>${i<a||a===4?'✓':i+1}</i><span>${n}</span></div>`).join(''); });
+  }
+  updateBar();
+  $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded','false');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+const chk=(i,m)=>{ setErr(i,m); return !m; };
+/* ---------- Contact form ---------- */
+function submitContact(f){
+  let ok=true;
+  ok=chk(f.name,f.name.value.trim().length<2?'Enter your name.':'')&&ok;
+  ok=chk(f.email,!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())?'Enter a valid email address.':'')&&ok;
+  ok=chk(f.message,f.message.value.trim().length<10?'Write at least 10 characters.':'')&&ok;
+  if(!ok) return toast('Please fix the highlighted fields.');
+  f.reset(); toast('Message received. This demo form does not send it anywhere.');
+}
+
+/* ---------- Foodie Assistant (rule-based chatbot: no AI service, API key or backend) ---------- */
+const BOT_KEY='fd_chat';
+const sess={ get(){ try{ return JSON.parse(sessionStorage.getItem(BOT_KEY)); }catch{ return null; } }, set(v){ try{ sessionStorage.setItem(BOT_KEY,JSON.stringify(v)); }catch{} } };
+const QUICK=['View Menu','Veg Meals','Non-Veg Meals','Starters','Special Kebabs','Curries','Family Packs','Ice Creams','Cool Drinks','Recommend Food','Place an Order','Track My Order','Opening Hours','Contact Restaurant'];
+const FOLLOW=['View Menu','Recommend Food','Place an Order','Track My Order'];
+const WELCOME="Hi! Welcome to Foodies Restaurant. I'm your Foodie Assistant. I can help you explore our menu, recommend delicious dishes, place orders and answer your questions. How can I help you today?";
+const FALLBACK="I'm sorry, I couldn't understand your question. I can help you with food recommendations, menu prices, ordering, restaurant timings and contact information.";
+const G={ menu:{label:'📖 Open Menu',go:'menu'}, cart:{label:'🛒 View Cart',go:'cart'}, checkout:{label:'✅ Go to Checkout',go:'details'}, orders:{label:'📦 Open My Orders',go:'orders'}, contact:{label:'📞 Contact Page',go:'contact'}, about:{label:'ℹ️ About Us',go:'about'} };
+const SYN={ vegetarian:'veg',veggie:'veg',vegan:'veg',meat:'nonveg',hii:'greet',hiii:'greet',hi:'greet',hello:'greet',hey:'greet',namaste:'greet',hola:'greet',
+  dessert:'icecream',desserts:'icecream',sweet:'icecream',sweets:'icecream',icecreams:'icecream',
+  drinks:'drink',beverage:'drink',beverages:'drink',cooldrink:'drink',cooldrinks:'drink',
+  kebabs:'kebab',curries:'curry',packs:'pack',pack:'pack',starters:'starter',snack:'starter',snacks:'starter',appetizer:'starter',appetizers:'starter',
+  meals:'meal',thali:'meal',lunch:'meal',dinner:'meal',course:'main',
+  rates:'price',rate:'price',prices:'price',cost:'price',costs:'price',charges:'price',
+  when:'hours',open:'hours',opening:'hours',close:'hours',closing:'hours',timing:'hours',timings:'hours',time:'hours',hour:'hours',schedule:'hours',
+  where:'address',location:'address',located:'address',situated:'address',directions:'address',map:'address',
+  phone:'contact',call:'contact',email:'contact',mail:'contact',
+  buy:'order',book:'order',purchase:'order',ordering:'order',orders:'order',
+  tracking:'track',cheap:'budget',cheaper:'budget',affordable:'budget',
+  hot:'spicy',spice:'spicy',chilli:'spicy',group:'family',party:'family',sharing:'family',
+  suggest:'recommend',suggestion:'recommend',suggestions:'recommend',recommendation:'recommend',recommendations:'recommend',best:'recommend',popular:'recommend',special:'recommend',famous:'recommend',
+  basket:'cart',pay:'payment',upi:'payment',gpay:'payment',phonepe:'payment',cod:'payment',
+  discount:'coupon',offer:'coupon',offers:'coupon',promo:'coupon',coupons:'coupon',
+  thanks:'thanks',thank:'thanks',thx:'thanks',bye:'bye',goodbye:'bye',
+  hygiene:'about',hygienic:'about',quality:'about',clean:'about',dishes:'food',items:'food',available:'food',serve:'food',eat:'food' };
+const KEYWORDS=['menu','price','order','track','status','contact','address','recommend','spicy','budget','family','cart','checkout','payment','delivery','dinein','takeaway','restaurant','food','starter','drink','icecream','coupon','thanks','hello','veg','nonveg','meal','about','help','much','under','below','within','hours','greet','main','biryani','available','menu','kebab','curry','pack'];
+const STOP=new Set(['what','have','with','show','this','that','there','your','from','want','need','give','tell','please','which','does','will','would','could','should','some','also','here','they','them','then','than','know','like','make','take','list','more','best','good','nice','cool','home','near','full','only','just','item','you','the','and','for','are','can','how','any']);
+const norm=s=>String(s).toLowerCase()
+  .replace(/non[\s-]*veg(etarian)?/g,' nonveg ').replace(/\bice[\s-]*creams?\b/g,' icecream ').replace(/\bdine[\s-]*in\b/g,' dinein ')
+  .replace(/\btake[\s-]*(away|out)\b/g,' takeaway ').replace(/\b(cold|soft)[\s-]*drinks?\b/g,' drink ').replace(/\bhome[\s-]*delivery\b/g,' delivery ')
+  .replace(/₹/g,' rs ').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const ITEM_TOK=ITEMS.map(i=>norm(i.name).split(' '));
+const ITEM_WORDS=new Set(ITEM_TOK.flat());
+const GENERIC=new Set(['veg','meals','up','fresh','cold','black','south','north','indian']);
+const VOCAB=[...new Set([...Object.keys(SYN),...Object.values(SYN),...KEYWORDS,...ITEM_WORDS])];
+const VOCAB_SET=new Set(VOCAB);
+const lev=(a,b)=>{ let p=Array.from({length:b.length+1},(_,j)=>j); for(let i=1;i<=a.length;i++){ const c=[i]; for(let j=1;j<=b.length;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[b.length]; };
+function fixTok(w){   // corrects common spelling mistakes against known menu and chatbot words
+  if(w.length<4||/\d/.test(w)||STOP.has(w)||VOCAB_SET.has(w)) return w;
+  let best=w,bd=w.length<=5?2:3;
+  for(const v of VOCAB){ if(v[0]!==w[0]||Math.abs(v.length-w.length)>2) continue; const d=lev(w,v); if(d<bd){ bd=d; best=v; } }
+  return best;
+}
+const info=l=>{ const li=$$('#view-contact .info li').find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim().toLowerCase()===l); const t=li?li.textContent.replace(li.querySelector('b').textContent,'').trim():''; return /^\[/.test(t)?'':t; };
+const pickNames=ns=>ns.map(n=>ITEMS.find(i=>i.name===n)).filter(Boolean);
+const RECO={ veg:['Paneer Butter Masala','Palak Paneer','Dal Makhani','Malai Kofta','Chilli Paneer','Hara Bhara Kebab'], nonveg:['Special Chicken Biryani','Boneless Butter Chicken','Mutton Seekh Kebab','Chicken 65','Apollo Fish','Golden Fried Prawns'],
+  main:['Paneer Butter Masala','Boneless Butter Chicken','Dal Makhani','Special Chicken Biryani','Special Mutton Biryani','North Indian Thali'], family:['Chicken Biryani Family Pack','Mutton Biryani Family Pack','Special Chicken Biryani','Malai Kofta','Chicken Reshmi Kebab','Paneer 65'] };
+const R=(text,o={})=>({ text, items:(o.items||[]).map(i=>i.id), go:o.go||[], chips:o.chips||FOLLOW });
+const range=l=>l.length?`${money(Math.min(...l.map(i=>i.price)))}–${money(Math.max(...l.map(i=>i.price)))}`:'';
+const lineOf=i=>`• ${i.name}: ${money(i.price)}`;
+const budgetOf=n=>{ const m=n.match(/(?:under|below|within|less than|upto|up to|max|maximum|budget(?: of)?|around|cheaper than|not more than)\s*(?:rs\s*)?(\d{2,4})/)||n.match(/\brs\s*(\d{2,4})/)||n.match(/\b(\d{2,4})\s*(?:rs|rupees?|inr)\b/); return m?+m[1]:null; };
+
+function trackReply(){
+  if(!orders.length) return R("You don't have any orders saved in this browser yet. Once you place an order, I can show its status here.",{go:[G.menu],chips:['Place an Order','View Menu']});
+  const L=orders.slice(0,3).map(o=>{ const f=FLOW[o.type]||FLOW.delivery; return `**${o.id}**\n${typeLabel(o.type)} · ${money(o.total)} · Status: **${f[stageOf(o)]}**`; });
+  return R(`Here ${orders.length>1?'are your latest orders':'is your order'}:\n\n${L.join('\n\n')}\n\nNote: order details are stored only in this browser and statuses are a demo. This is not real-time restaurant tracking.`,{go:[G.orders]});
+}
+function cartReply(){
+  const ls=lines();
+  if(!ls.length) return R('Your cart is empty. Pick something tasty from the menu!',{go:[G.menu],chips:['Recommend Food','Veg Meals','Non-Veg Meals']});
+  return R(`Your cart (${count()} item${count()>1?'s':''}):\n${ls.map(l=>`• ${l.qty} × ${l.item.name}: ${money(l.qty*l.item.price)}`).join('\n')}\n\nItem total: **${money(subtotal())}** (taxes and delivery charges are added at checkout).`,{go:[G.cart,G.checkout],chips:['How can I order?','Recommend Food']});
+}
+function answer(raw){
+  const n=norm(raw), W=n.split(' ').filter(Boolean).map(fixTok), Wset=new Set(W);
+  const S=new Set(W.flatMap(w=>SYN[w]?[w,SYN[w]]:[w])), has=(...k)=>k.some(x=>S.has(x));
+  const diet=has('nonveg')?'nonveg':has('veg')?'veg':'';
+  const dietF=l=>diet==='nonveg'?l.filter(i=>!i.veg):diet==='veg'?l.filter(i=>i.veg):l;
+  const named=ITEMS.some((it,k)=>ITEM_TOK[k].every(t=>Wset.has(t)));   // a dish name was typed, so it wins over category words
+  const catKey=has('starter')?'starters':(!named&&has('kebab'))?'kebabs':(!named&&has('pack'))?'family':(!named&&has('curry'))?'curries':has('icecream')?'icecream':has('drink')?'drinks':(has('meal')&&diet)?diet:'';
+  if(has('thanks')&&W.length<=4) return R("You're welcome! 😊 Is there anything else I can help you with?");
+  if(has('bye')&&W.length<=3) return R('Goodbye! Enjoy your meal at Foodies Restaurant. 👋',{chips:[]});
+  if(has('greet')&&W.length<=4) return R('Hello! 👋 Great to see you at Foodies Restaurant. What would you like to do?',{chips:QUICK});
+  const trackIt=has('track')||/\bstatus\b/.test(n)||(/\bwhere\b/.test(n)&&has('order'))||(/\bmy order\b/.test(n)&&!/\b(place|how|want|make|can i|to)\b/.test(n));
+  if(trackIt) return trackReply();
+  if(has('hours')&&!has('cart','checkout','menu','order')){
+    const hrs=info('opening hours'); if(!hrs) return R("The restaurant's opening hours haven't been added yet. Please check the Contact page.",{go:[G.contact]});
+    const p=hrs.split(/\s+to\s+/i);
+    return R(`🕐 **Opening hours:** ${hrs}${p.length===2?`\nWe open at ${p[0]} and close at ${p[1]}.`:''}`,{go:[G.menu],chips:['Contact Restaurant','Place an Order']});
+  }
+  if(has('address')&&!has('order')){ const a=info('address'); return R(a?`📍 **Restaurant address:**\n${a}`:'The restaurant address is not available yet. Please check the Contact page.',{go:[G.contact],chips:['Opening Hours','Contact Restaurant']}); }
+  if(has('contact')){
+    const ph=info('phone'), em=info('email'), ad=info('address'), go=[];
+    if(ph) go.push({label:'📞 Call us',href:'tel:'+ph.replace(/[^\d+]/g,'')}); if(em) go.push({label:'✉️ Email us',href:'mailto:'+em}); go.push(G.contact);
+    return R(`**Foodies Restaurant**\n${ph?'📞 '+ph+'\n':''}${em?'✉️ '+em+'\n':''}${ad?'📍 '+ad+'\n':''}${info('opening hours')?'🕐 '+info('opening hours'):''}`.trim(),{go,chips:['Opening Hours','Place an Order']});
+  }
+  const mb=budgetOf(n);
+  if(mb!==null){
+    let pool=ITEMS.filter(i=>i.price<=mb); if(catKey) pool=pool.filter(i=>i.cat===catKey); pool=dietF(pool).sort((a,b)=>a.price-b.price);
+    if(!pool.length){ const c=[...ITEMS].sort((a,b)=>a.price-b.price)[0]; return R(`Sorry, I couldn't find matching dishes at ${money(mb)} or less. Our lowest price is ${money(c.price)} (${c.name}).`,{chips:['Food under 200 rupees','View Menu']}); }
+    return R(`I found **${pool.length}** dish${pool.length>1?'es':''} at ${money(mb)} or less${diet?` (${diet==='veg'?'vegetarian':'non-vegetarian'})`:''}${pool.length>8?'. Here are the first 8':''}:`,{items:pool.slice(0,8),go:[G.cart],chips:[`Veg food under ${mb} rupees`,`Non-veg food under ${mb} rupees`,`Starters under ${mb} rupees`]});
+  }
+  let exact=ITEMS.filter((it,k)=>ITEM_TOK[k].every(t=>Wset.has(t)));
+  exact=exact.filter(a=>!exact.some(b=>b!==a&&ITEM_TOK[a.id].every(t=>ITEM_TOK[b.id].includes(t))&&ITEM_TOK[b.id].length>ITEM_TOK[a.id].length));
+  if(exact.length){
+    const t=exact.length===1?`**${exact[0].name}** costs **${money(exact[0].price)}**. ${exact[0].desc}.`:`Here are the matching dishes and prices:\n${exact.map(lineOf).join('\n')}`;
+    return R(t+'\nTap Add to Cart to add it to your cart.',{items:exact.slice(0,6),go:[G.cart],chips:['Recommend Food','View Menu','Place an Order']});
+  }
+  if(has('dinein')) return R(`🍽️ **Yes, Dine-In is available!**\nAdd dishes to your cart, go to Checkout and choose **Dine-In**. You'll enter your name, mobile number, table number and number of guests. There are no delivery charges for Dine-In, and you can pay at the restaurant.`,{go:[G.menu,G.cart],chips:['Takeaway details','Home delivery details','How can I order?']});
+  if(has('takeaway')) return R(`🥡 **Takeaway** is available. At Checkout choose Takeaway and enter your name, mobile number and a preferred pickup time${info('opening hours')?' within our opening hours ('+info('opening hours')+')':''}. There are no delivery charges for Takeaway, and you can pay at the restaurant.`,{go:[G.menu,G.cart],chips:['Is dine-in available?','Home delivery details']});
+  if(has('delivery')) return R(`🛵 **Home Delivery** is available. At Checkout choose Home Delivery and enter your name, mobile number, house number, street, area, city, PIN code and landmark. A delivery charge of **${money(DELIVERY_FEE)}** applies. You can choose Cash on Delivery or a demo online option.`,{go:[G.menu,G.cart],chips:['Is dine-in available?','Takeaway details']});
+  if(has('payment')) return R(`💳 **Payment options:** UPI, Google Pay, PhonePe and Card are **demo options** here, so no real money is charged. Home Delivery offers Cash on Delivery, and Dine-In and Takeaway offer Pay at Restaurant. Please never share card details, OTPs or UPI PINs in any chat or form on this site.`,{go:[G.cart],chips:['How can I order?','Any coupons?']});
+  if(has('coupon')) return R(`🏷️ **Demo coupon codes** (apply them on the Cart page):\n${Object.entries(COUPONS).map(([k,c])=>`• ${k}: ${c.text}`).join('\n')}`,{go:[G.cart],chips:['View Menu','Place an Order']});
+  if(has('order')||has('checkout')){
+    const c=count();
+    return R(`🛍️ **How to order:**\n1. Open the menu and tap Add to Cart (or add dishes right here in chat).\n2. Open your cart, review items and tap Proceed to Checkout.\n3. Choose **Dine-In**, **Takeaway** or **Home Delivery** and fill in your details.\n4. Check the order summary, pick a payment method and tap Place Order.\n\nNothing is ordered until you confirm at the final step.${c?`\n\nYou have ${c} item${c>1?'s':''} in your cart (${money(subtotal())}).`:''}`,{go:c?[G.cart,G.checkout,G.menu]:[G.menu,G.cart],chips:['Is dine-in available?','Takeaway details','Home delivery details','Payment options']});
+  }
+  if(has('cart')) return cartReply();
+  const reco=has('recommend','spicy','family','budget');
+  if(reco||(diet&&!catKey)){
+    let pool,label;
+    if(has('spicy')){ pool=ITEMS.filter(i=>/spicy|chilli/i.test(i.name+' '+i.desc)); label='spicy dishes'; }
+    else if(has('family')&&catKey!=='family'){ pool=pickNames(RECO.family); label='dishes that are great for sharing with family'; }
+    else if(has('budget')&&!catKey&&!diet){ pool=[...ITEMS].sort((a,b)=>a.price-b.price).slice(0,6); label='our most affordable dishes'; }
+    else if(catKey) pool=ITEMS.filter(i=>i.cat===catKey);
+    else if(diet==='nonveg') pool=pickNames(RECO.nonveg); else if(diet==='veg') pool=pickNames(RECO.veg);
+    else if(has('main','meal')) pool=pickNames(RECO.main);
+    else pool=pickNames(POPULAR);
+    if(!label) label=catKey?CATS[catKey].toLowerCase():diet==='nonveg'?'non-vegetarian dishes':diet==='veg'?'vegetarian dishes':has('main','meal')?'main-course dishes':'popular dishes';
+    pool=dietF(pool).slice(0,6);
+    if(!pool.length) return R(`I couldn't find ${label} that match. Try another preference!`,{chips:['Suggest vegetarian food','Suggest non-veg food','View Menu']});
+    const extra='';
+    const generic=!has('spicy','family','main','meal','budget')&&!diet&&!catKey;
+    return R(`Here are my picks – ${label}:${extra}`,{items:pool,go:[G.cart],chips:generic?['Suggest vegetarian food','Suggest non-veg food','Spicy food','Food under 200 rupees','Family meal ideas','Desserts']:['Recommend Food','Place an Order','View Menu']});
+  }
+  if(catKey){
+    const l=dietF(ITEMS.filter(i=>i.cat===catKey));
+    return R(`Here are our **${CATS[catKey]}** (${l.length} dishes, ${range(l)}):`,{items:l,go:[G.cart,G.menu],chips:['Recommend Food','Place an Order','View Menu']});
+  }
+  if(has('meal')) return R('We have **Veg Meals** and **Non-Veg Meals**. Which would you like to see?',{chips:['Veg Meals','Non-Veg Meals','Recommend Food']});
+  const keys=W.filter(w=>!GENERIC.has(w)&&ITEM_WORDS.has(w));
+  if(keys.length){
+    const l=dietF(ITEMS.filter((it,k)=>ITEM_TOK[k].some(t=>keys.includes(t))));
+    if(l.length) return R(`Yes! We have **${l.length}** matching dish${l.length>1?'es':''}:\n${l.slice(0,8).map(lineOf).join('\n')}`,{items:l.slice(0,8),go:[G.cart],chips:['Recommend Food','View Menu','Place an Order']});
+  }
+  if(has('food','menu','price')){
+    const cats=Object.keys(CATS).filter(k=>k!=='all').map(k=>{ const l=ITEMS.filter(i=>i.cat===k); return `• **${CATS[k]}**: ${l.length} dishes, ${range(l)}`; });
+    return R(`Here's what we serve:\n${cats.join('\n')}\n\nAsk me for a price (e.g. "price of chicken biryani") or pick a category.`,{go:[G.menu],chips:['Veg Meals','Non-Veg Meals','Starters','Ice Creams','Cool Drinks','Recommend Food']});
+  }
+  if(has('about')) return R('Foodies Restaurant serves Indian food made with fresh ingredients, hygienic preparation and friendly service. You can read more on the About Us page.',{go:[G.about],chips:['View Menu','Contact Restaurant']});
+  if(has('help')||/what can you/.test(n)) return R('I can show the menu and prices, recommend dishes, help you order (Dine-In, Takeaway or Home Delivery), show your saved orders and share opening hours and contact details.',{chips:QUICK});
+  return R(FALLBACK,{chips:['View Menu','Recommend Food','Place an Order','Track My Order','Opening Hours','Contact Restaurant']});
+}
+
+/* ---------- Foodie Assistant interface ---------- */
+let bot=sess.get()||{open:'closed',msgs:[],hint:0}, botTyping=false, botQueue=Promise.resolve();
+const botDelay=ms=>new Promise(r=>setTimeout(r,ms));
+const botFmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+const botCard=it=>`<div class="bcard">${mini(it)}<div class="bi"><b>${esc(it.name)} ${vd(it)}</b><span class="bp">${money(it.price)}</span><div class="act" data-id="${it.id}"></div></div></div>`;
+function botMsgHTML(m,showChips){
+  const time=new Date(m.ts).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+  let h=`<div class="m ${m.from}"><div class="bub">${botFmt(m.text)}</div>`;
+  if(m.items&&m.items.length) h+=`<div class="bcards">${m.items.map(id=>ITEMS[id]?botCard(ITEMS[id]):'').join('')}</div>`;
+  if(m.go&&m.go.length) h+=`<div class="chips2">${m.go.map(g=>g.href?`<a class="chip go" href="${esc(g.href)}">${esc(g.label)}</a>`:`<button type="button" class="chip go" data-go="${g.go}">${esc(g.label)}</button>`).join('')}</div>`;
+  if(showChips&&m.chips&&m.chips.length) h+=`<div class="chips2">${m.chips.map(c=>`<button type="button" class="chip" data-bot="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+  return h+`<time>${time}</time></div>`;
+}
+function botRender(){
+  const log=$('#botLog'); let last=-1; bot.msgs.forEach((m,i)=>{ if(m.from==='bot') last=i; });
+  log.innerHTML=bot.msgs.map((m,i)=>botMsgHTML(m,i===last&&!botTyping)).join('')+(botTyping?'<div class="m bot"><div class="bub typing" aria-label="Foodie Assistant is typing"><span></span><span></span><span></span></div></div>':'');
+  log.scrollTop=log.scrollHeight; syncCards();
+}
+function botPush(m){ bot.msgs.push({...m,ts:Date.now()}); bot.msgs=bot.msgs.slice(-60); sess.set(bot); botRender(); }
+function botState(s){
+  bot.open=s; sess.set(bot);
+  $('#botWin').hidden=s==='closed'; $('#botWin').classList.toggle('min',s==='min');
+  $('#botFab').hidden=s!=='closed'; $('#botFab').setAttribute('aria-expanded',String(s!=='closed'));
+  if(s!=='closed') $('#botHint').hidden=true;
+  if(s==='open'){ botRender(); $('#botIn').focus(); }
+}
+function botWelcome(){ bot.msgs=[]; botPush({from:'bot',text:WELCOME,chips:QUICK}); }
+function botSend(text){
+  text=String(text).trim().slice(0,200); if(!text) return;
+  botPush({from:'user',text});
+  botQueue=botQueue.then(async()=>{
+    botTyping=true; botRender(); await botDelay(500+Math.min(text.length*10,450));
+    botTyping=false; botPush({from:'bot',...answer(text)});
+  });
+}
+function botInit(){
+  if(!bot.msgs.length) botWelcome();
+  botState(bot.open||'closed');
+  $('#botFab').onclick=()=>botState('open');
+  $('#botHint').onclick=()=>botState('open');
+  $('#botForm').addEventListener('submit',e=>{ e.preventDefault(); const i=$('#botIn'); if(!i.value.trim()){ i.focus(); return; } botSend(i.value); i.value=''; });
+  $('#botWin').addEventListener('click',e=>{
+    const b=e.target.closest('button,a'); 
+    if(b&&b.dataset.bc){
+      e.stopPropagation(); const a=b.dataset.bc;
+      if(a==='close') botState('closed'); else if(a==='min') botState('min');
+      else if(a==='clear'){ botWelcome(); toast('Chat cleared'); }
+      else if(a==='options') botPush({from:'bot',text:'Here are the things I can help with:',chips:QUICK});
+      return;
+    }
+    if(b&&b.dataset.bot){ botSend(b.dataset.bot); return; }
+    if(b&&b.dataset.go&&window.innerWidth<700) botState('min');       // keep the page visible after navigating on small screens
+    else if(!b&&bot.open==='min'&&e.target.closest('#botHead')) botState('open');
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&bot.open==='open') botState('min'); });
+  setTimeout(()=>{ if(bot.open==='closed'&&!bot.hint){ bot.hint=1; sess.set(bot); $('#botHint').hidden=false; setTimeout(()=>{ $('#botHint').hidden=true; },9000); } },1500);
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,a'); if(!t) return;
+  const d=t.dataset;
+  if(d.add){ cart[d.add]=(cart[d.add]||0)+1; saveCart(); toast(`${ITEMS[d.add].name} added to cart`); }
+  else if(d.cq) changeQty(+d.id,+d.cq);
+  else if(d.rm){ delete cart[d.rm]; delete inst[d.rm]; saveCart(); toast('Item removed'); }
+  else if(d.cat){ cat=d.cat; renderMenu(); }
+  else if(d.go) location.hash='#'+d.go;
+  else if(d.coupon==='apply') applyCoupon();
+  else if(d.coupon==='remove'){ coupon=''; couponMsg=''; saveCart(); }
+  else if('place' in d) placeOrder();
+  else if(d.od){ const x=$('#od-'+d.od); x.hidden=!x.hidden; t.textContent=x.hidden?'View Order Details':'Hide Order Details'; }
+  else if(d.reorder) reorder(d.reorder);
+  else if(d.soc){ e.preventDefault(); toast(d.soc+' link is a placeholder'); }
+});
+document.addEventListener('input',e=>{
+  if(e.target.dataset.inst!==undefined){ inst[e.target.dataset.inst]=e.target.value; store.set('fd_inst',inst); }
+  if(e.target.closest('#detailsForm')){ draft=readForm(); saveDraft(); }
+});
+document.addEventListener('change',e=>{
+  if(e.target.name==='pay'){ draft.pay=e.target.value; saveDraft(); if(!placing&&!paid) payBtn(btnLabel(draft.type,draft.pay),false); }
+  if(e.target.name==='type'&&e.target.closest('#detailsForm')){ draft=readForm(); saveDraft(); updateFields(); }
+});
+$('#orderNow').onclick=()=>{ if(count()) location.hash='#cart'; else { location.hash='#menu'; toast('Pick your dishes, then check out'); } };
+$('#burger').onclick=()=>{ const n=$('#nav'); n.classList.toggle('open'); $('#burger').setAttribute('aria-expanded',n.classList.contains('open')); };
+$('#search').addEventListener('input',e=>{ query=e.target.value; renderMenu(); });
+$('#detailsForm').addEventListener('submit',e=>{ e.preventDefault(); submitDetails(); });
+$('#contactForm').addEventListener('submit',e=>{ e.preventDefault(); submitContact(e.target); });
+window.addEventListener('hashchange',route);
+window.addEventListener('load',()=>setTimeout(()=>$('#loader').classList.add('done'),600));
+
+$('#yr').textContent=new Date().getFullYear();
+renderPopular(); route(); refresh();
+botInit();
+initGateway();
