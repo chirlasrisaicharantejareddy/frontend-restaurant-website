@@ -401,8 +401,9 @@ function submitContact(f){
 /* ---------- Foodie Assistant (rule-based chatbot: no AI service, API key or backend) ---------- */
 const BOT_KEY='fd_chat';
 const sess={ get(){ try{ return JSON.parse(sessionStorage.getItem(BOT_KEY)); }catch{ return null; } }, set(v){ try{ sessionStorage.setItem(BOT_KEY,JSON.stringify(v)); }catch{} } };
-const QUICK=['View Menu','Veg Meals','Non-Veg Meals','Starters','Special Kebabs','Curries','Family Packs','Ice Creams','Cool Drinks','Recommend Food','Place an Order','Track My Order','Opening Hours','Contact Restaurant'];
-const FOLLOW=['View Menu','Recommend Food','Place an Order','Track My Order'];
+const QUICK=['View Menu','Place an Order','Track My Order','Opening Hours','Contact Restaurant'];
+const FOLLOW=QUICK;
+const QUICK_SET=new Set(QUICK);
 const WELCOME="Hi! Welcome to Foodies Restaurant. I'm your Foodie Assistant. I can help you explore our menu, recommend delicious dishes, place orders and answer your questions. How can I help you today?";
 const FALLBACK="I'm sorry, I couldn't understand your question. I can help you with food recommendations, menu prices, ordering, restaurant timings and contact information.";
 const G={ menu:{label:'📖 Open Menu',go:'menu'}, cart:{label:'🛒 View Cart',go:'cart'}, checkout:{label:'✅ Go to Checkout',go:'details'}, orders:{label:'📦 Open My Orders',go:'orders'}, contact:{label:'📞 Contact Page',go:'contact'}, about:{label:'ℹ️ About Us',go:'about'} };
@@ -446,19 +447,20 @@ const pickNames=ns=>ns.map(n=>ITEMS.find(i=>i.name===n)).filter(Boolean);
 const RECO={ veg:['Paneer Butter Masala','Palak Paneer','Dal Makhani','Malai Kofta','Chilli Paneer','Hara Bhara Kebab'], nonveg:['Special Chicken Biryani','Boneless Butter Chicken','Mutton Seekh Kebab','Chicken 65','Apollo Fish','Golden Fried Prawns'],
   main:['Paneer Butter Masala','Boneless Butter Chicken','Dal Makhani','Special Chicken Biryani','Special Mutton Biryani','North Indian Thali'], family:['Chicken Biryani Family Pack','Mutton Biryani Family Pack','Special Chicken Biryani','Malai Kofta','Chicken Reshmi Kebab','Paneer 65'] };
 const R=(text,o={})=>({ text, items:(o.items||[]).map(i=>i.id), go:o.go||[], chips:o.chips||FOLLOW });
+const goView=v=>{ if(location.hash==='#'+v) route(); else location.hash='#'+v; };
 const range=l=>l.length?`${money(Math.min(...l.map(i=>i.price)))}–${money(Math.max(...l.map(i=>i.price)))}`:'';
 const lineOf=i=>`• ${i.name}: ${money(i.price)}`;
 const budgetOf=n=>{ const m=n.match(/(?:under|below|within|less than|upto|up to|max|maximum|budget(?: of)?|around|cheaper than|not more than)\s*(?:rs\s*)?(\d{2,4})/)||n.match(/\brs\s*(\d{2,4})/)||n.match(/\b(\d{2,4})\s*(?:rs|rupees?|inr)\b/); return m?+m[1]:null; };
 
 function trackReply(){
-  if(!orders.length) return R("You don't have any orders saved in this browser yet. Once you place an order, I can show its status here.",{go:[G.menu],chips:['Place an Order','View Menu']});
+  if(!orders.length) return R("You don't have any orders saved in this browser yet. Once you place an order, you can track its status here or on the My Orders page.",{go:[G.orders,G.menu]});
   const L=orders.slice(0,3).map(o=>{ const f=FLOW[o.type]||FLOW.delivery; return `**${o.id}**\n${typeLabel(o.type)} · ${money(o.total)} · Status: **${f[stageOf(o)]}**`; });
   return R(`Here ${orders.length>1?'are your latest orders':'is your order'}:\n\n${L.join('\n\n')}\n\nNote: order details are stored only in this browser and statuses are a demo. This is not real-time restaurant tracking.`,{go:[G.orders]});
 }
 function cartReply(){
   const ls=lines();
-  if(!ls.length) return R('Your cart is empty. Pick something tasty from the menu!',{go:[G.menu],chips:['Recommend Food','Veg Meals','Non-Veg Meals']});
-  return R(`Your cart (${count()} item${count()>1?'s':''}):\n${ls.map(l=>`• ${l.qty} × ${l.item.name}: ${money(l.qty*l.item.price)}`).join('\n')}\n\nItem total: **${money(subtotal())}** (taxes and delivery charges are added at checkout).`,{go:[G.cart,G.checkout],chips:['How can I order?','Recommend Food']});
+  if(!ls.length) return R('Your cart is empty. Pick something tasty from the menu!',{go:[G.menu]});
+  return R(`Your cart (${count()} item${count()>1?'s':''}):\n${ls.map(l=>`• ${l.qty} × ${l.item.name}: ${money(l.qty*l.item.price)}`).join('\n')}\n\nItem total: **${money(subtotal())}** (taxes and delivery charges are added at checkout).`,{go:[G.cart,G.checkout]});
 }
 function answer(raw){
   const n=norm(raw), W=n.split(' ').filter(Boolean).map(fixTok), Wset=new Set(W);
@@ -470,39 +472,39 @@ function answer(raw){
   if(has('thanks')&&W.length<=4) return R("You're welcome! 😊 Is there anything else I can help you with?");
   if(has('bye')&&W.length<=3) return R('Goodbye! Enjoy your meal at Foodies Restaurant. 👋',{chips:[]});
   if(has('greet')&&W.length<=4) return R('Hello! 👋 Great to see you at Foodies Restaurant. What would you like to do?',{chips:QUICK});
-  const trackIt=has('track')||/\bstatus\b/.test(n)||(/\bwhere\b/.test(n)&&has('order'))||(/\bmy order\b/.test(n)&&!/\b(place|how|want|make|can i|to)\b/.test(n));
-  if(trackIt) return trackReply();
+  const trackIt=has('track')||/\b(status|history)\b/.test(n)||(/\bwhere\b/.test(n)&&has('order'))||(/\bmy orders?\b/.test(n)&&!/\b(place|how|want|make|can i|to)\b/.test(n));
+  if(trackIt){ if(n==='track my order'&&view!=='orders') goView('orders'); return trackReply(); }
   if(has('hours')&&!has('cart','checkout','menu','order')){
     const hrs=info('opening hours'); if(!hrs) return R("The restaurant's opening hours haven't been added yet. Please check the Contact page.",{go:[G.contact]});
     const p=hrs.split(/\s+to\s+/i);
-    return R(`🕐 **Opening hours:** ${hrs}${p.length===2?`\nWe open at ${p[0]} and close at ${p[1]}.`:''}`,{go:[G.menu],chips:['Contact Restaurant','Place an Order']});
+    return R(`🕐 **Opening hours:** ${hrs}${p.length===2?`\nWe open at ${p[0]} and close at ${p[1]}.`:''}`,{go:[G.menu]});
   }
-  if(has('address')&&!has('order')){ const a=info('address'); return R(a?`📍 **Restaurant address:**\n${a}`:'The restaurant address is not available yet. Please check the Contact page.',{go:[G.contact],chips:['Opening Hours','Contact Restaurant']}); }
+  if(has('address')&&!has('order')){ const a=info('address'); return R(a?`📍 **Restaurant address:**\n${a}`:'The restaurant address is not available yet. Please check the Contact page.',{go:[G.contact]}); }
   if(has('contact')){
     const ph=info('phone'), em=info('email'), ad=info('address'), go=[];
     if(ph) go.push({label:'📞 Call us',href:'tel:'+ph.replace(/[^\d+]/g,'')}); if(em) go.push({label:'✉️ Email us',href:'mailto:'+em}); go.push(G.contact);
-    return R(`**Foodies Restaurant**\n${ph?'📞 '+ph+'\n':''}${em?'✉️ '+em+'\n':''}${ad?'📍 '+ad+'\n':''}${info('opening hours')?'🕐 '+info('opening hours'):''}`.trim(),{go,chips:['Opening Hours','Place an Order']});
+    return R(`**Foodies Restaurant**\n${ph?'📞 '+ph+'\n':''}${em?'✉️ '+em+'\n':''}${ad?'📍 '+ad+'\n':''}${info('opening hours')?'🕐 '+info('opening hours'):''}`.trim(),{go});
   }
   const mb=budgetOf(n);
   if(mb!==null){
     let pool=ITEMS.filter(i=>i.price<=mb); if(catKey) pool=pool.filter(i=>i.cat===catKey); pool=dietF(pool).sort((a,b)=>a.price-b.price);
-    if(!pool.length){ const c=[...ITEMS].sort((a,b)=>a.price-b.price)[0]; return R(`Sorry, I couldn't find matching dishes at ${money(mb)} or less. Our lowest price is ${money(c.price)} (${c.name}).`,{chips:['Food under 200 rupees','View Menu']}); }
-    return R(`I found **${pool.length}** dish${pool.length>1?'es':''} at ${money(mb)} or less${diet?` (${diet==='veg'?'vegetarian':'non-vegetarian'})`:''}${pool.length>8?'. Here are the first 8':''}:`,{items:pool.slice(0,8),go:[G.cart],chips:[`Veg food under ${mb} rupees`,`Non-veg food under ${mb} rupees`,`Starters under ${mb} rupees`]});
+    if(!pool.length){ const c=[...ITEMS].sort((a,b)=>a.price-b.price)[0]; return R(`Sorry, I couldn't find matching dishes at ${money(mb)} or less. Our lowest price is ${money(c.price)} (${c.name}).`); }
+    return R(`I found **${pool.length}** dish${pool.length>1?'es':''} at ${money(mb)} or less${diet?` (${diet==='veg'?'vegetarian':'non-vegetarian'})`:''}${pool.length>8?'. Here are the first 8':''}:`,{items:pool.slice(0,8),go:[G.cart]});
   }
   let exact=ITEMS.filter((it,k)=>ITEM_TOK[k].every(t=>Wset.has(t)));
   exact=exact.filter(a=>!exact.some(b=>b!==a&&ITEM_TOK[a.id].every(t=>ITEM_TOK[b.id].includes(t))&&ITEM_TOK[b.id].length>ITEM_TOK[a.id].length));
   if(exact.length){
     const t=exact.length===1?`**${exact[0].name}** costs **${money(exact[0].price)}**. ${exact[0].desc}.`:`Here are the matching dishes and prices:\n${exact.map(lineOf).join('\n')}`;
-    return R(t+'\nTap Add to Cart to add it to your cart.',{items:exact.slice(0,6),go:[G.cart],chips:['Recommend Food','View Menu','Place an Order']});
+    return R(t+'\nTap Add to Cart to add it to your cart.',{items:exact.slice(0,6),go:[G.cart]});
   }
-  if(has('dinein')) return R(`🍽️ **Yes, Dine-In is available!**\nAdd dishes to your cart, go to Checkout and choose **Dine-In**. You'll enter your name, mobile number, table number and number of guests. There are no delivery charges for Dine-In, and you can pay at the restaurant.`,{go:[G.menu,G.cart],chips:['Takeaway details','Home delivery details','How can I order?']});
-  if(has('takeaway')) return R(`🥡 **Takeaway** is available. At Checkout choose Takeaway and enter your name, mobile number and a preferred pickup time${info('opening hours')?' within our opening hours ('+info('opening hours')+')':''}. There are no delivery charges for Takeaway, and you can pay at the restaurant.`,{go:[G.menu,G.cart],chips:['Is dine-in available?','Home delivery details']});
-  if(has('delivery')) return R(`🛵 **Home Delivery** is available. At Checkout choose Home Delivery and enter your name, mobile number, house number, street, area, city, PIN code and landmark. A delivery charge of **${money(DELIVERY_FEE)}** applies. You can choose Cash on Delivery or a demo online option.`,{go:[G.menu,G.cart],chips:['Is dine-in available?','Takeaway details']});
-  if(has('payment')) return R(`💳 **Payment options:** UPI, Google Pay, PhonePe and Card are **demo options** here, so no real money is charged. Home Delivery offers Cash on Delivery, and Dine-In and Takeaway offer Pay at Restaurant. Please never share card details, OTPs or UPI PINs in any chat or form on this site.`,{go:[G.cart],chips:['How can I order?','Any coupons?']});
-  if(has('coupon')) return R(`🏷️ **Demo coupon codes** (apply them on the Cart page):\n${Object.entries(COUPONS).map(([k,c])=>`• ${k}: ${c.text}`).join('\n')}`,{go:[G.cart],chips:['View Menu','Place an Order']});
+  if(has('dinein')) return R(`🍽️ **Yes, Dine-In is available!**\nAdd dishes to your cart, go to Checkout and choose **Dine-In**. You'll enter your name, mobile number, table number and number of guests. There are no delivery charges for Dine-In, and you can pay at the restaurant.`,{go:[G.menu,G.cart]});
+  if(has('takeaway')) return R(`🥡 **Takeaway** is available. At Checkout choose Takeaway and enter your name, mobile number and a preferred pickup time${info('opening hours')?' within our opening hours ('+info('opening hours')+')':''}. There are no delivery charges for Takeaway, and you can pay at the restaurant.`,{go:[G.menu,G.cart]});
+  if(has('delivery')) return R(`🛵 **Home Delivery** is available. At Checkout choose Home Delivery and enter your name, mobile number, house number, street, area, city, PIN code and landmark. A delivery charge of **${money(DELIVERY_FEE)}** applies. You can choose Cash on Delivery or a demo online option.`,{go:[G.menu,G.cart]});
+  if(has('payment')) return R(`💳 **Payment options:** UPI, Google Pay, PhonePe and Card are **demo options** here, so no real money is charged. Home Delivery offers Cash on Delivery, and Dine-In and Takeaway offer Pay at Restaurant. Please never share card details, OTPs or UPI PINs in any chat or form on this site.`,{go:[G.cart]});
+  if(has('coupon')) return R(`🏷️ **Demo coupon codes** (apply them on the Cart page):\n${Object.entries(COUPONS).map(([k,c])=>`• ${k}: ${c.text}`).join('\n')}`,{go:[G.cart]});
   if(has('order')||has('checkout')){
     const c=count();
-    return R(`🛍️ **How to order:**\n1. Open the menu and tap Add to Cart (or add dishes right here in chat).\n2. Open your cart, review items and tap Proceed to Checkout.\n3. Choose **Dine-In**, **Takeaway** or **Home Delivery** and fill in your details.\n4. Check the order summary, pick a payment method and tap Place Order.\n\nNothing is ordered until you confirm at the final step.${c?`\n\nYou have ${c} item${c>1?'s':''} in your cart (${money(subtotal())}).`:''}`,{go:c?[G.cart,G.checkout,G.menu]:[G.menu,G.cart],chips:['Is dine-in available?','Takeaway details','Home delivery details','Payment options']});
+    return R(`🛍️ **How to order:**\n1. Open the menu and tap Add to Cart (or add dishes right here in chat).\n2. Open your cart, review items and tap Proceed to Checkout.\n3. Choose **Dine-In**, **Takeaway** or **Home Delivery** and fill in your details.\n4. Check the order summary, pick a payment method and tap Place Order.\n\nNothing is ordered until you confirm at the final step.${c?`\n\nYou have ${c} item${c>1?'s':''} in your cart (${money(subtotal())}).`:''}`,{go:c?[G.cart,G.checkout,G.menu]:[G.menu,G.cart]});
   }
   if(has('cart')) return cartReply();
   const reco=has('recommend','spicy','family','budget');
@@ -517,28 +519,30 @@ function answer(raw){
     else pool=pickNames(POPULAR);
     if(!label) label=catKey?CATS[catKey].toLowerCase():diet==='nonveg'?'non-vegetarian dishes':diet==='veg'?'vegetarian dishes':has('main','meal')?'main-course dishes':'popular dishes';
     pool=dietF(pool).slice(0,6);
-    if(!pool.length) return R(`I couldn't find ${label} that match. Try another preference!`,{chips:['Suggest vegetarian food','Suggest non-veg food','View Menu']});
-    const extra='';
-    const generic=!has('spicy','family','main','meal','budget')&&!diet&&!catKey;
-    return R(`Here are my picks – ${label}:${extra}`,{items:pool,go:[G.cart],chips:generic?['Suggest vegetarian food','Suggest non-veg food','Spicy food','Food under 200 rupees','Family meal ideas','Desserts']:['Recommend Food','Place an Order','View Menu']});
+    if(!pool.length) return R(`I couldn't find ${label} that match. Try another preference!`);
+    return R(`Here are my picks – ${label}:`,{items:pool,go:[G.cart]});
   }
   if(catKey){
     const l=dietF(ITEMS.filter(i=>i.cat===catKey));
-    return R(`Here are our **${CATS[catKey]}** (${l.length} dishes, ${range(l)}):`,{items:l,go:[G.cart,G.menu],chips:['Recommend Food','Place an Order','View Menu']});
+    return R(`Here are our **${CATS[catKey]}** (${l.length} dishes, ${range(l)}):`,{items:l,go:[G.cart,G.menu]});
   }
-  if(has('meal')) return R('We have **Veg Meals** and **Non-Veg Meals**. Which would you like to see?',{chips:['Veg Meals','Non-Veg Meals','Recommend Food']});
+  if(has('meal')) return R('We have **Veg Meals** and **Non-Veg Meals**. Type "veg meals" or "non-veg meals" to see the dishes and prices, or open the menu.',{go:[G.menu]});
   const keys=W.filter(w=>!GENERIC.has(w)&&ITEM_WORDS.has(w));
   if(keys.length){
     const l=dietF(ITEMS.filter((it,k)=>ITEM_TOK[k].some(t=>keys.includes(t))));
-    if(l.length) return R(`Yes! We have **${l.length}** matching dish${l.length>1?'es':''}:\n${l.slice(0,8).map(lineOf).join('\n')}`,{items:l.slice(0,8),go:[G.cart],chips:['Recommend Food','View Menu','Place an Order']});
+    if(l.length) return R(`Yes! We have **${l.length}** matching dish${l.length>1?'es':''}:\n${l.slice(0,8).map(lineOf).join('\n')}`,{items:l.slice(0,8),go:[G.cart]});
   }
   if(has('food','menu','price')){
+    if(n==='view menu'||n==='open menu'){
+      if(view!=='menu') goView('menu');
+      return R("I've opened the restaurant menu for you! Browse dishes by category on the page, or ask me here about any dish, price or recommendation.",{go:[G.menu]});
+    }
     const cats=Object.keys(CATS).filter(k=>k!=='all').map(k=>{ const l=ITEMS.filter(i=>i.cat===k); return `• **${CATS[k]}**: ${l.length} dishes, ${range(l)}`; });
-    return R(`Here's what we serve:\n${cats.join('\n')}\n\nAsk me for a price (e.g. "price of chicken biryani") or pick a category.`,{go:[G.menu],chips:['Veg Meals','Non-Veg Meals','Starters','Ice Creams','Cool Drinks','Recommend Food']});
+    return R(`Here's what we serve:\n${cats.join('\n')}\n\nAsk me about any dish, category or price (e.g. "price of chicken biryani" or "veg meals").`,{go:[G.menu]});
   }
-  if(has('about')) return R('Foodies Restaurant serves Indian food made with fresh ingredients, hygienic preparation and friendly service. You can read more on the About Us page.',{go:[G.about],chips:['View Menu','Contact Restaurant']});
+  if(has('about')) return R('Foodies Restaurant serves Indian food made with fresh ingredients, hygienic preparation and friendly service. You can read more on the About Us page.',{go:[G.about]});
   if(has('help')||/what can you/.test(n)) return R('I can show the menu and prices, recommend dishes, help you order (Dine-In, Takeaway or Home Delivery), show your saved orders and share opening hours and contact details.',{chips:QUICK});
-  return R(FALLBACK,{chips:['View Menu','Recommend Food','Place an Order','Track My Order','Opening Hours','Contact Restaurant']});
+  return R(FALLBACK,{chips:QUICK});
 }
 
 /* ---------- Foodie Assistant interface ---------- */
@@ -577,6 +581,15 @@ function botSend(text){
   });
 }
 function botInit(){
+  if(Array.isArray(bot.msgs)&&bot.msgs.length){
+    bot.msgs.forEach(m=>{
+      if(m.from==='bot'&&Array.isArray(m.chips)&&m.chips.length){
+        const kept=m.chips.filter(c=>QUICK_SET.has(c));
+        m.chips=kept.length?kept:QUICK;
+      }
+    });
+    sess.set(bot);
+  }
   if(!bot.msgs.length) botWelcome();
   botState(bot.open||'closed');
   $('#botFab').onclick=()=>botState('open');
@@ -591,7 +604,12 @@ function botInit(){
       else if(a==='options') botPush({from:'bot',text:'Here are the things I can help with:',chips:QUICK});
       return;
     }
-    if(b&&b.dataset.bot){ botSend(b.dataset.bot); return; }
+    if(b&&b.dataset.bot){
+      const q=b.dataset.bot;
+      if(q==='View Menu'){ goView('menu'); if(window.innerWidth<700) botState('min'); }
+      else if(q==='Track My Order'){ goView('orders'); if(window.innerWidth<700) botState('min'); }
+      botSend(q); return;
+    }
     if(b&&b.dataset.go&&window.innerWidth<700) botState('min');       // keep the page visible after navigating on small screens
     else if(!b&&bot.open==='min'&&e.target.closest('#botHead')) botState('open');
   });
