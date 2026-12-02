@@ -84,8 +84,8 @@ const COUPONS = {
   WELCOME50:{flat:50,min:300,text:'₹50 off on orders of ₹300 or more'}
 };
 const TYPES = { dinein:{label:'Dine-In',icon:'🍽️'}, takeaway:{label:'Takeaway',icon:'🥡'}, delivery:{label:'Home Delivery',icon:'🛵'} };
-const PAYS = { upi:{label:'UPI',icon:'📲',online:1}, gpay:{label:'Google Pay',icon:'🟢',online:1}, phonepe:{label:'PhonePe',icon:'🟣',online:1},
-  card:{label:'Credit / Debit Card',icon:'💳',online:1}, cod:{label:'Cash on Delivery',icon:'💵'}, restaurant:{label:'Pay at Restaurant',icon:'🏪'} };
+const PAYS = { upi:{label:'UPI',icon:'assets/images/payments/upi.svg',online:1}, gpay:{label:'Google Pay',icon:'assets/images/payments/google-pay.svg',online:1}, phonepe:{label:'PhonePe',icon:'assets/images/payments/phonepe.svg',online:1},
+  card:{label:'Credit / Debit Card',icon:'assets/images/payments/card.svg',online:1}, cod:{label:'Cash on Delivery',icon:'assets/images/payments/cod.svg'}, restaurant:{label:'Pay at Restaurant',icon:'assets/images/payments/restaurant.svg'} };
 const payOptions = t=>['upi','gpay','phonepe','card',t==='delivery'?'cod':'restaurant'];
 const FLOW = {
   delivery:['Order Placed','Confirmed','Preparing','Out for Delivery','Delivered'],
@@ -266,7 +266,7 @@ function renderPayment(){
   if(!opts.includes(draft.pay)){ draft.pay=opts[opts.length-1]; saveDraft(); }
   $('#payBody').innerHTML=`<div class="cols"><section class="panel"><h3>Choose a payment method</h3>
    <p class="note">${gateway.online?'Online payments are processed securely by Razorpay. Card numbers, UPI PINs and OTPs are entered only in the secure payment window, never on this site.':'Demo mode: no payment gateway is connected, so no money is charged. Never enter card details, OTPs or UPI PINs on this site.'}</p><p class="note" id="payErr" role="alert" hidden></p>
-   ${opts.map(k=>`<label class="payopt"><input type="radio" name="pay" value="${k}" ${draft.pay===k?'checked':''}><span><i aria-hidden="true">${PAYS[k].icon}</i><b>${PAYS[k].label}</b><em>${PAYS[k].online?(gateway.online?'Secure':'Demo'):'Pay later'}</em></span></label>`).join('')}</section>
+   ${opts.map(k=>`<label class="payopt"><input type="radio" name="pay" value="${k}" ${draft.pay===k?'checked':''}><span><i aria-hidden="true"><img src="${PAYS[k].icon}" alt="" width="36" height="36"></i><b>${PAYS[k].label}</b><em>${PAYS[k].online?(gateway.online?'Secure':'Demo'):'Pay later'}</em></span></label>`).join('')}</section>
    <aside class="panel price"><h3>Price details</h3>${rows(c)}<button class="btn wide" id="placeBtn" data-place>${btnLabel(t,draft.pay)}</button><button class="btn ghost dark wide" data-go="summary">Back</button></aside></div>`;
 }
 const payLabel = o=>PAYS[o.pay]?PAYS[o.pay].label:'Not recorded';
