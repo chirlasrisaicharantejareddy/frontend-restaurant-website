@@ -104,6 +104,7 @@ const saveDraft = ()=>store.set('fd_draft',draft);
 const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 function toast(msg){
+  if(!msg) return;
   const t=$('#toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
 }
@@ -161,7 +162,7 @@ function refresh(){ $('#count').textContent=count(); syncCards(); updateBar(); i
 function changeQty(id,d){ cart[id]=(cart[id]||0)+d; if(cart[id]<=0){ delete cart[id]; delete inst[id]; } saveCart(); }
 function updateBar(){
   const bar=$('#cartBar'), n=count(), show=!!n&&['home','menu','about','contact','orders','cart'].includes(view);
-  bar.hidden=!show; document.body.classList.toggle('hasbar',show); if(!show) return;
+  bar.hidden=!show; document.body.classList.toggle('hasbar',show); if(!show){ bar.innerHTML=''; return; }
   bar.classList.toggle('cartpage',view==='cart');
   bar.innerHTML=`<span><b>${n} item${n>1?'s':''}</b> · ${money(subtotal())}</span>`
     +(view==='cart'?'<button class="btn" data-go="details">Proceed to Checkout</button>':'<a class="btn" href="#cart">View Cart</a>');
