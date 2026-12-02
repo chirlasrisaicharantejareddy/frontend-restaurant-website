@@ -346,9 +346,10 @@ const stageOf = o=>{ const m=(Date.now()-o.ts)/60000; let i=0; MINS.forEach((x,k
 const when = o=>new Date(o.ts).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
 const timeline = (flow,i)=>`<div class="steps">${flow.map((s,k)=>`<div class="st ${k<i||(k===i&&i===flow.length-1)?'done':k===i?'cur':''}"><i>${k<i||(k===i&&i===flow.length-1)?'✓':k===i?'●':''}</i><span>${s}</span></div>`).join('')}</div>`;
 function renderOrders(){
+  const chkIcon='<svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M3.2 8.4L6.4 11.6L12.8 4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $('#ordersList').innerHTML=orders.length?orders.map(o=>{
-    const flow=FLOW[o.type]||FLOW.delivery, i=stageOf(o);
-    return `<article class="order"><header><div><b>Order ${esc(o.id)}</b><br><small>${when(o)} · ${typeLabel(o.type)}</small></div><span class="badge">${flow[i]}</span></header>
+    const flow=FLOW[o.type]||FLOW.delivery, i=stageOf(o), done=i===flow.length-1;
+    return `<article class="order"><header><div><b>Order ${esc(o.id)}</b><br><small>${when(o)} · ${typeLabel(o.type)}</small></div><span class="badge${done?' done':''}">${done?chkIcon:''}${flow[i]}</span></header>
     ${timeline(flow,i)}<p class="kv"><b>Total</b><b>${money(o.total)}</b></p>
     <div class="btns row"><button class="btn ghost dark" data-od="${o.id}">View Order Details</button><button class="btn" data-reorder="${o.id}">Reorder</button></div>
     <div class="odin" id="od-${o.id}" hidden>${custRows(o)}<p class="kv"><b>Payment</b><span>${esc(payLabel(o))}${o.payStatus?' · '+esc(o.payStatus):''}</span></p>${itemsHTML(o)}${rows(ordTotals(o))}</div></article>`;
