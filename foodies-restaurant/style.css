@@ -218,22 +218,55 @@ body[data-view="details"] main,body[data-view="summary"] main,body[data-view="pa
 .rmbtn:hover{color:#8c1d18}
 .bcard .act .rmbtn{display:inline-block;width:auto;margin:0;font-size:.8rem}
 
-/* Sign in / account */
-.authbtn{justify-self:end;background:transparent;color:var(--cream);border:1.5px solid var(--gold);border-radius:99px;padding:.4rem .9rem;font:700 .9rem Mukta;cursor:pointer;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+/* Login / register pages */
+.authwrap{display:grid;place-items:center;min-height:70vh}
+.authcard{width:min(460px,100%);background:#fff;border-radius:18px;padding:2rem 1.8rem;box-shadow:0 8px 30px rgba(42,23,16,.15);border-top:4px solid var(--gold)}
+.authlogo{display:block;height:64px;width:auto;margin:0 auto .8rem}
+.authcard h2{text-align:center}
+.authcard .note{text-align:center}
+.authcard form{margin-top:1rem}
+.pw{position:relative;display:block}
+.pw input{padding-right:4.5rem}
+.eye{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--orange);font:700 .85rem Mukta;cursor:pointer}
+.authrow{display:flex;justify-content:space-between;align-items:center;gap:.6rem;font-weight:600;font-size:.92rem}
+.chk{display:flex!important;flex-direction:row;align-items:center;gap:.5rem;font-weight:600;cursor:pointer}
+.chk input{width:auto}
+.orsep{display:flex;align-items:center;gap:.8rem;margin:1rem 0;color:#8c7766;font-weight:600}
+.orsep::before,.orsep::after{content:"";flex:1;height:1.5px;background:#e3d3b0}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:.6rem}
+.gbtn svg{flex-shrink:0}
+.authalt{text-align:center;margin:1rem 0 0}
+.authalt a{color:var(--orange);font-weight:700}
+.autherr{color:#b3261e;font-weight:600;min-height:0;margin:.2rem 0 0}
+.verifybox{display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:#fff3d6;border-left:4px solid var(--gold);border-radius:10px;padding:.6rem .8rem;margin-bottom:.8rem;font-size:.92rem}
+
+/* Header account menu */
+.usermenu{position:relative;justify-self:end}
+.authbtn{background:transparent;color:var(--cream);border:1.5px solid var(--gold);border-radius:99px;padding:.4rem .9rem;font:700 .9rem Mukta;cursor:pointer;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .authbtn:hover{background:var(--brown)}
 .authbtn img{width:22px;height:22px;border-radius:50%;vertical-align:-5px;margin-right:.35rem}
+.udrop{position:absolute;top:calc(100% + .5rem);right:0;min-width:190px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:.4rem;z-index:70;display:grid}
+.udrop button{background:none;border:0;text-align:left;padding:.6rem .8rem;border-radius:8px;font:600 .95rem Mukta;color:var(--ink);cursor:pointer}
+.udrop button:hover{background:#fff3e6}
 .top{column-gap:.6rem}
-.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:1rem;background:rgba(18,11,8,.7)}
-.modal-card{position:relative;width:min(420px,100%);background:var(--cream);border:2px solid var(--gold);border-radius:18px;padding:1.6rem;box-shadow:0 16px 50px rgba(0,0,0,.5);animation:fadein .2s}
-.modal-x{position:absolute;top:.6rem;right:.7rem;background:none;border:0;font-size:1.2rem;color:#6b5546;cursor:pointer}
-.modal-card h2{margin-bottom:.3rem}
-.modal-card form{margin-top:.8rem}
-.tabs{display:flex;gap:.4rem;margin:.8rem 0}
-.tab{flex:1;border:1.5px solid var(--brown);background:none;border-radius:99px;padding:.45rem;font:700 .95rem Mukta;cursor:pointer;color:var(--brown)}
-.tab.on{background:var(--brown);color:var(--gold)}
-#googleBtn{margin-top:.6rem}
-.authforgot{display:block;margin:.8rem auto 0}
-.autherr{color:#b3261e;font-weight:600;min-height:0;margin:.2rem 0 0}
 .acct{display:flex;align-items:center;gap:.9rem;margin:.8rem 0}
 .acct img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.avatar-fb{width:56px;height:56px;border-radius:50%;background:var(--brown);color:var(--gold);display:grid;place-items:center;font-size:1.6rem;flex-shrink:0}
 .acct b{color:var(--brown);font-size:1.1rem}
+.addr{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem 0;border-bottom:1px solid #eee}
+.addr small{color:#6b5546}
+.acctnote{margin-bottom:1rem}
+
+/* Admin dashboard */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.2rem}
+.stat{background:#fff;border-radius:var(--r);padding:1rem;text-align:center;box-shadow:0 2px 10px rgba(42,23,16,.1);border-top:3px solid var(--gold)}
+.stat b{display:block;font-size:1.6rem;color:var(--brown);font-family:Fraunces,Georgia,serif}
+.stat span{font-size:.85rem;color:#6b5546}
+.tblwrap{overflow-x:auto}
+.atbl{width:100%;border-collapse:collapse;font-size:.92rem}
+.atbl th{text-align:left;padding:.5rem .6rem;color:var(--brown);border-bottom:2px solid var(--gold);white-space:nowrap}
+.atbl td{padding:.55rem .6rem;border-bottom:1px solid #eee;vertical-align:top}
+.atbl small{color:#6b5546}
+.stsel{padding:.3rem .5rem;border:1.5px solid #cdb78f;border-radius:8px;font:600 .85rem Mukta;background:#fff}
+.mprice{width:80px;padding:.35rem .5rem;border:1.5px solid #cdb78f;border-radius:8px;font:inherit}
+.badge.cancelled{background:#fdecea;color:#b3261e;border-color:#f5c6c0}

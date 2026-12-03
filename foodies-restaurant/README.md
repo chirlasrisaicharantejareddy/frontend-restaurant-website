@@ -25,11 +25,23 @@ Open `index.html`. Everything works; UPI, Google Pay, PhonePe and Card are clear
 ## Menu
 49 dishes. Edit `RAW` at the top of `script.js` (new dishes go at the END of the list so existing carts and saved orders keep working). Photos are in `assets/images/<dish-name>.jpg`; the new dish photos are 840x320.
 
-## Customer accounts (Firebase)
-Optional sign-in with email/password or Google, powered by Firebase Auth + Firestore.
-Set the `FIREBASE_*` environment variables (see `.env.example` and `FIREBASE_SETUP.md`)
-and customers can sign in, keep their profile and sync order history across devices.
-Without those variables the site works exactly as before.
+## Customer accounts & admin (Firebase)
+Full authentication with Firebase Auth (email/password + Google), customer profiles,
+saved addresses and order sync via Firestore, plus a role-restricted admin dashboard
+for orders, statuses, prices and availability.
+
+Setup: create a Firebase project, enable Email/Password + Google providers, create
+Firestore with the rules in `FIREBASE_SETUP.md`, then set the `FIREBASE_*` env vars
+(listed in `.env.example`) locally or on Vercel (**Settings → Environment Variables**).
+Grant admin access once with `node server/set-admin.js admin@yourdomain.com`.
+
+Without Firebase configured the site works exactly as before (guest checkout).
+
+## Deployment (Vercel)
+Static files are served by Vercel; `api/index.js` is a serverless function that runs
+the same Express app (`/api/config`, `/api/firebase-config`, `/api/orders`,
+`/api/admin/ping`, Razorpay endpoints). `vercel.json` rewrites `/api/*` to it.
+Set the project **Root Directory** to `foodies-restaurant` in the Vercel dashboard.
 
 ## Running in Google Antigravity / any editor
 - Quick look (no payments): open `index.html`, or run `npx serve .` / `python3 -m http.server` in this folder.

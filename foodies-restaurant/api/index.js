@@ -3,6 +3,7 @@
    as server/server.js. Static files are served by Vercel; only /api/* requests
    reach this function (see vercel.json rewrites). */
 const { createApp } = require('../server/server.js');
+const { getAdmin } = require('../server/firebase-admin.js');
 
 const keyId = process.env.RAZORPAY_KEY_ID;
 const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -21,4 +22,4 @@ if (keyId && keySecret) {
   razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
 }
 
-module.exports = createApp({ razorpay, keyId, keySecret, firebase });
+module.exports = createApp({ razorpay, keyId, keySecret, firebase, admin: getAdmin() });
