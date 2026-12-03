@@ -21,17 +21,19 @@
     <a href="#contact" data-nav="contact">Contact</a>
     <a href="#orders" data-nav="orders">My Orders</a>
   </nav>
-  <div class="usermenu">
-    <button class="authbtn" id="authBtn" type="button" hidden>Login</button>
-    <div class="udrop" id="userDrop" hidden>
-      <button type="button" data-uact="profile">My Profile</button>
-      <button type="button" data-uact="orders">My Orders</button>
-      <button type="button" data-uact="addresses">Saved Addresses</button>
-      <button type="button" data-uact="admin" id="adminMenuItem" hidden>Admin Dashboard</button>
-      <button type="button" data-uact="logout">Logout</button>
+  <div class="topright">
+    <div class="usermenu">
+      <button class="authbtn" id="authBtn" type="button" hidden>Login</button>
+      <div class="udrop" id="userDrop" hidden>
+        <button type="button" data-uact="profile">My Profile</button>
+        <button type="button" data-uact="orders">My Orders</button>
+        <button type="button" data-uact="addresses">Saved Addresses</button>
+        <button type="button" data-uact="admin" id="adminMenuItem" hidden>Admin Dashboard</button>
+        <button type="button" data-uact="logout">Logout</button>
+      </div>
     </div>
+    <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
   </div>
-  <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
 </header>
 
 <main>
