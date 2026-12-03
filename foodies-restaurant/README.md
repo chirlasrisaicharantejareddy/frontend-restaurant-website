@@ -25,6 +25,12 @@ Open `index.html`. Everything works; UPI, Google Pay, PhonePe and Card are clear
 ## Menu
 49 dishes. Edit `RAW` at the top of `script.js` (new dishes go at the END of the list so existing carts and saved orders keep working). Photos are in `assets/images/<dish-name>.jpg`; the new dish photos are 840x320.
 
+## Customer accounts (Firebase)
+Optional sign-in with email/password or Google, powered by Firebase Auth + Firestore.
+Set the `FIREBASE_*` environment variables (see `.env.example` and `FIREBASE_SETUP.md`)
+and customers can sign in, keep their profile and sync order history across devices.
+Without those variables the site works exactly as before.
+
 ## Running in Google Antigravity / any editor
 - Quick look (no payments): open `index.html`, or run `npx serve .` / `python3 -m http.server` in this folder.
 - With payments: `npm install`, copy `.env.example` to `.env`, `npm start`, open http://localhost:3000.

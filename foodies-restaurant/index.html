@@ -21,6 +21,7 @@
     <a href="#contact" data-nav="contact">Contact</a>
     <a href="#orders" data-nav="orders">My Orders</a>
   </nav>
+  <button class="authbtn" id="authBtn" type="button" hidden>Sign in</button>
   <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
 </header>
 
@@ -133,6 +134,39 @@
 </section>
 </main>
 
+<div id="authModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="modal-x" id="authClose" type="button" aria-label="Close sign in">✕</button>
+    <div id="authSignedOut">
+      <h2 id="authTitle">Sign in</h2>
+      <p class="note">Sign in to save your orders to your account and check out faster.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab on" id="tabIn" role="tab" aria-selected="true">Sign in</button>
+        <button type="button" class="tab" id="tabUp" role="tab" aria-selected="false">Create account</button>
+      </div>
+      <form id="authForm" novalidate>
+        <label id="authNameWrap" hidden>Full name<input name="name" autocomplete="name"><small class="err"></small></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required><small class="err"></small></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" minlength="6" required><small class="err"></small></label>
+        <p class="err autherr" id="authErr" role="alert"></p>
+        <button class="btn wide" type="submit" id="authSubmit">Sign in</button>
+      </form>
+      <button class="btn ghost wide" id="googleBtn" type="button">Continue with Google</button>
+      <button class="lnk authforgot" id="forgotBtn" type="button">Forgot password?</button>
+    </div>
+    <div id="authSignedIn" hidden>
+      <h2 id="authTitle2">My account</h2>
+      <div class="acct">
+        <img id="acctPhoto" alt="" hidden>
+        <div><b id="acctName"></b><br><small id="acctEmail"></small></div>
+      </div>
+      <p class="note">Your orders are saved to this account and sync across devices.</p>
+      <p class="err autherr" id="authErr2" role="alert"></p>
+      <button class="btn wide" id="signOutBtn" type="button">Sign out</button>
+    </div>
+  </div>
+</div>
+
 <div id="cartBar" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -161,6 +195,10 @@
   </form>
   <p class="bnote">Automated assistant. Order details are stored only in this browser (demo), not real-time restaurant tracking.</p>
 </section>
-<script src="script.js?v=5"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="script.js?v=6"></script>
+<script src="auth.js?v=1"></script>
 </body>
 </html>

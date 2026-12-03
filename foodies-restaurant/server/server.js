@@ -33,7 +33,7 @@ function priceCart(P, items, couponCode, type) {
   return { sub, discount, code: discount ? code : '', tax, fee, total: sub - discount + tax + fee };
 }
 
-function createApp({ razorpay, keyId, keySecret, pricing = loadPricing() }) {
+function createApp({ razorpay, keyId, keySecret, firebase = {}, pricing = loadPricing() }) {
   const app = express(), pending = new Map(), hits = new Map();
   const online = !!(razorpay && keyId && keySecret);
   app.disable('x-powered-by');
@@ -44,6 +44,14 @@ function createApp({ razorpay, keyId, keySecret, pricing = loadPricing() }) {
     h.push(now); hits.set(k, h); next();
   });
   app.get('/api/config', (req, res) => res.json({ online, keyId: online ? keyId : null }));
+
+  // Public Firebase web config. Firebase client keys are identifiers, not secrets;
+  // they only allow the exact operations allowed by Firestore/Auth security rules.
+  const fb = ['apiKey', 'authDomain', 'projectId', 'appId'].every(k => typeof firebase[k] === 'string' && firebase[k]);
+  app.get('/api/firebase-config', (req, res) => res.json(fb
+    ? { enabled: true, apiKey: firebase.apiKey, authDomain: firebase.authDomain, projectId: firebase.projectId,
+        storageBucket: firebase.storageBucket || '', messagingSenderId: firebase.messagingSenderId || '', appId: firebase.appId }
+    : { enabled: false }));
 
   app.post('/api/create-order', async (req, res, next) => {
     try {
@@ -89,9 +97,14 @@ function createApp({ razorpay, keyId, keySecret, pricing = loadPricing() }) {
 if (require.main === module) {
   require('dotenv').config({ path: path.join(ROOT, '.env') });
   const { RAZORPAY_KEY_ID: keyId, RAZORPAY_KEY_SECRET: keySecret, PORT = 3000 } = process.env;
+  const firebase = {
+    apiKey: process.env.FIREBASE_API_KEY, authDomain: process.env.FIREBASE_AUTH_DOMAIN,
+    projectId: process.env.FIREBASE_PROJECT_ID, storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID, appId: process.env.FIREBASE_APP_ID
+  };
   let razorpay = null;
   if (keyId && keySecret) { const Razorpay = require('razorpay'); razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret }); }
-  createApp({ razorpay, keyId, keySecret }).listen(PORT, () => {
+  createApp({ razorpay, keyId, keySecret, firebase }).listen(PORT, () => {
     console.log(`Foodies Restaurant running at http://localhost:${PORT}`);
     console.log(razorpay ? `Online payments: ON (${keyId.startsWith('rzp_live') ? 'LIVE' : 'TEST'} mode)` : 'Online payments: OFF (add Razorpay keys to .env). Demo payments still work.');
   });

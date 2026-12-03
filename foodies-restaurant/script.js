@@ -293,7 +293,9 @@ function buildOrder(c,pay,payStatus,extra={}){
   return o;
 }
 function finishOrder(o){   // the cart is cleared only after the order has been created
-  if(!orders.some(x=>x.token===o.token)){ orders.unshift(o); store.set('fd_orders',orders); cart={}; inst={}; coupon=''; draft.pay=''; saveDraft(); saveCart(); }
+  if(!orders.some(x=>x.token===o.token)){ orders.unshift(o); store.set('fd_orders',orders); cart={}; inst={}; coupon=''; draft.pay=''; saveDraft(); saveCart();
+    if(window.FDAuth&&window.FDAuth.saveOrder) window.FDAuth.saveOrder(o);
+    if(window.FDApp&&window.FDApp.onOrderPlaced) window.FDApp.onOrderPlaced(o); }
   placing=false; token=''; location.hash='#confirm';
 }
 function placeOrder(){
@@ -683,3 +685,13 @@ $('#yr').textContent=new Date().getFullYear();
 renderPopular(); route(); refresh();
 botInit();
 initGateway();
+
+/* Bridge for auth.js (Firebase sign-in + Firestore order sync). Harmless when auth is not configured. */
+window.FDApp={
+  get orders(){ return orders; },
+  set orders(v){ orders=v; store.set('fd_orders',orders); },
+  get draft(){ return draft; },
+  persistOrders(){ store.set('fd_orders',orders); },
+  refreshOrdersView(){ if(view==='orders') renderOrders(); },
+  onOrderPlaced:null
+};

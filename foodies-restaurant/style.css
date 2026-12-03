@@ -217,3 +217,23 @@ body[data-view="details"] main,body[data-view="summary"] main,body[data-view="pa
 .rmbtn{display:block;width:100%;margin-top:.4rem;background:none;border:0;color:#b3261e;font:600 .92rem Mukta;text-decoration:underline;cursor:pointer;padding:.15rem}
 .rmbtn:hover{color:#8c1d18}
 .bcard .act .rmbtn{display:inline-block;width:auto;margin:0;font-size:.8rem}
+
+/* Sign in / account */
+.authbtn{justify-self:end;background:transparent;color:var(--cream);border:1.5px solid var(--gold);border-radius:99px;padding:.4rem .9rem;font:700 .9rem Mukta;cursor:pointer;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.authbtn:hover{background:var(--brown)}
+.authbtn img{width:22px;height:22px;border-radius:50%;vertical-align:-5px;margin-right:.35rem}
+.top{column-gap:.6rem}
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:1rem;background:rgba(18,11,8,.7)}
+.modal-card{position:relative;width:min(420px,100%);background:var(--cream);border:2px solid var(--gold);border-radius:18px;padding:1.6rem;box-shadow:0 16px 50px rgba(0,0,0,.5);animation:fadein .2s}
+.modal-x{position:absolute;top:.6rem;right:.7rem;background:none;border:0;font-size:1.2rem;color:#6b5546;cursor:pointer}
+.modal-card h2{margin-bottom:.3rem}
+.modal-card form{margin-top:.8rem}
+.tabs{display:flex;gap:.4rem;margin:.8rem 0}
+.tab{flex:1;border:1.5px solid var(--brown);background:none;border-radius:99px;padding:.45rem;font:700 .95rem Mukta;cursor:pointer;color:var(--brown)}
+.tab.on{background:var(--brown);color:var(--gold)}
+#googleBtn{margin-top:.6rem}
+.authforgot{display:block;margin:.8rem auto 0}
+.autherr{color:#b3261e;font-weight:600;min-height:0;margin:.2rem 0 0}
+.acct{display:flex;align-items:center;gap:.9rem;margin:.8rem 0}
+.acct img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.acct b{color:var(--brown);font-size:1.1rem}
