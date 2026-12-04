@@ -6,7 +6,7 @@
 <title>Foodies Restaurant – Good Food, Great Taste, Happy Moments!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="loader" aria-hidden="true"><span>🍛</span><p>Heating the tawa…</p></div>
@@ -21,7 +21,19 @@
     <a href="#contact" data-nav="contact">Contact</a>
     <a href="#orders" data-nav="orders">My Orders</a>
   </nav>
-  <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
+  <div class="topright">
+    <div class="usermenu">
+      <button class="authbtn" id="authBtn" type="button" hidden>Login</button>
+      <div class="udrop" id="userDrop" hidden>
+        <button type="button" data-uact="profile">My Profile</button>
+        <button type="button" data-uact="orders">My Orders</button>
+        <button type="button" data-uact="addresses">Saved Addresses</button>
+        <button type="button" data-uact="admin" id="adminMenuItem" hidden>Admin Dashboard</button>
+        <button type="button" data-uact="logout">Logout</button>
+      </div>
+    </div>
+    <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
+  </div>
 </header>
 
 <main>
@@ -83,6 +95,60 @@
   <div id="ordersList"></div>
 </section>
 
+<section class="view wrap narrow" id="view-login" hidden>
+  <div class="authcard">
+    <img class="authlogo" src="assets/images/foodies-logo.png" alt="Foodie's Restaurant, Indian Multi-Cuisine">
+    <h2>Welcome Back</h2>
+    <p class="note">Sign in to order faster and track your orders.</p>
+    <div id="verifyBox" class="verifybox" hidden>
+      <span>📧 Please verify your email address. Check your inbox for the verification link.</span>
+      <button class="lnk" id="resendVerify" type="button">Resend email</button>
+    </div>
+    <form id="loginForm" novalidate>
+      <label>Email address<input name="email" type="email" autocomplete="email" required><small class="err"></small></label>
+      <label>Password<span class="pw"><input name="password" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye aria-label="Show password">Show</button></span><small class="err"></small></label>
+      <div class="authrow"><label class="chk"><input type="checkbox" name="remember"> Remember me</label><button type="button" class="lnk" id="forgotLink">Forgot password?</button></div>
+      <p class="err autherr" id="loginErr" role="alert"></p>
+      <button class="btn wide" type="submit" id="loginSubmit">Login</button>
+    </form>
+    <div class="orsep"><span>or</span></div>
+    <button class="btn ghost wide gbtn" id="googleLogin" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg> Continue with Google</button>
+    <button class="btn ghost wide" id="guestBtn" type="button">Continue as Guest</button>
+    <p class="authalt">New here? <a href="#register">Create an Account</a></p>
+  </div>
+</section>
+
+<section class="view wrap narrow" id="view-register" hidden>
+  <div class="authcard">
+    <img class="authlogo" src="assets/images/foodies-logo.png" alt="Foodie's Restaurant, Indian Multi-Cuisine">
+    <h2>Create an Account</h2>
+    <p class="note">Join Foodies Restaurant to save orders and addresses.</p>
+    <form id="registerForm" novalidate>
+      <label>Full name<input name="name" autocomplete="name" required><small class="err"></small></label>
+      <label>Email address<input name="email" type="email" autocomplete="email" required><small class="err"></small></label>
+      <label>Mobile number<input name="mobile" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit number"><small class="err"></small></label>
+      <label>Password<span class="pw"><input name="password" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="eye" data-eye aria-label="Show password">Show</button></span><small class="err"></small></label>
+      <label>Confirm password<span class="pw"><input name="confirm" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="eye" data-eye aria-label="Show password">Show</button></span><small class="err"></small></label>
+      <label class="chk"><input type="checkbox" name="terms" required> I agree to the <a href="#about">Terms and Conditions</a></label>
+      <p class="err autherr" id="registerErr" role="alert"></p>
+      <button class="btn wide" type="submit" id="registerSubmit">Create Account</button>
+    </form>
+    <div class="orsep"><span>or</span></div>
+    <button class="btn ghost wide gbtn" id="googleRegister" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg> Continue with Google</button>
+    <p class="authalt">Already have an account? <a href="#login">Login</a></p>
+  </div>
+</section>
+
+<section class="view wrap" id="view-profile" hidden>
+  <h2>My Profile</h2>
+  <div id="profileBody"></div>
+</section>
+
+<section class="view wrap" id="view-admin" hidden>
+  <h2>Admin Dashboard</h2>
+  <div id="adminBody"></div>
+</section>
+
 <section class="view wrap" id="view-cart" hidden>
   <div class="steps"></div>
   <h2>Your cart</h2>
@@ -92,6 +158,7 @@
 <section class="view wrap narrow" id="view-details" hidden>
   <div class="steps"></div>
   <h2>Customer details</h2>
+  <div id="checkoutAuth"></div>
   <form id="detailsForm" novalidate>
     <fieldset class="opts"><legend>Order type</legend>
       <div class="optgrid">
@@ -161,6 +228,10 @@
   </form>
   <p class="bnote">Automated assistant. Order details are stored only in this browser (demo), not real-time restaurant tracking.</p>
 </section>
-<script src="script.js?v=5"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="script.js?v=6"></script>
+<script src="auth.js?v=1"></script>
 </body>
 </html>

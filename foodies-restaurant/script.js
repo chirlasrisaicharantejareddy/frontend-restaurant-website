@@ -64,7 +64,7 @@ const photo = slug => IMAGE_URLS[slug] || (window.IMG_DATA && window.IMG_DATA[sl
 const ITEMS = RAW.map((a,i)=>({ id:i, cat:a[0], name:a[1], desc:a[2], price:a[3], veg:a[4], icon:a[5],
   img:photo(a[1].toLowerCase().replace(/[^a-z0-9]+/g,'-')) }));
 const POPULAR = ['Chicken Biryani','Paneer Butter Masala','Chicken 65','Mutton Biryani','Paneer Tikka','Butterscotch'];
-const VIEWS = ['home','menu','about','contact','orders','cart','details','summary','payment','confirm'];
+const VIEWS = ['home','menu','about','contact','orders','cart','details','summary','payment','confirm','login','register','profile','admin'];
 
 /* ---------- Helpers ---------- */
 const $ = (s,r=document)=>r.querySelector(s);
@@ -131,6 +131,8 @@ const rows = (c,feeText,label)=>`<div class="pr"><span>Item subtotal</span><span
 
 /* ---------- Menu ---------- */
 function actHTML(id){
+  const it=ITEMS[id];
+  if(it&&it.available===false) return '<button class="btn" disabled>Unavailable</button>';
   const q=cart[id];
   return q?`<div class="qty"><button type="button" data-cq="-1" data-id="${id}" aria-label="Decrease quantity">−</button><output>${q}</output><button type="button" data-cq="1" data-id="${id}" aria-label="Increase quantity">+</button></div><button type="button" class="rmbtn" data-rm="${id}" aria-label="Remove ${esc(ITEMS[id].name)} from cart">Remove from cart</button>`
           :`<button class="btn" data-add="${id}">Add to cart</button>`;
@@ -293,7 +295,8 @@ function buildOrder(c,pay,payStatus,extra={}){
   return o;
 }
 function finishOrder(o){   // the cart is cleared only after the order has been created
-  if(!orders.some(x=>x.token===o.token)){ orders.unshift(o); store.set('fd_orders',orders); cart={}; inst={}; coupon=''; draft.pay=''; saveDraft(); saveCart(); }
+  if(!orders.some(x=>x.token===o.token)){ orders.unshift(o); store.set('fd_orders',orders); cart={}; inst={}; coupon=''; draft.pay=''; saveDraft(); saveCart();
+    if(window.FDApp&&window.FDApp.onOrderPlaced) window.FDApp.onOrderPlaced(o); }
   placing=false; token=''; location.hash='#confirm';
 }
 function placeOrder(){
@@ -348,11 +351,11 @@ const timeline = (flow,i)=>`<div class="steps">${flow.map((s,k)=>`<div class="st
 function renderOrders(){
   const chkIcon='<svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M3.2 8.4L6.4 11.6L12.8 4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $('#ordersList').innerHTML=orders.length?orders.map(o=>{
-    const flow=FLOW[o.type]||FLOW.delivery, i=stageOf(o), done=i===flow.length-1;
-    return `<article class="order"><header><div><b>Order ${esc(o.id)}</b><br><small>${when(o)} · ${typeLabel(o.type)}</small></div><span class="badge${done?' done':''}">${done?chkIcon:''}${flow[i]}</span></header>
-    ${timeline(flow,i)}<p class="kv"><b>Total</b><b>${money(o.total)}</b></p>
+    const flow=FLOW[o.type]||FLOW.delivery, i=stageOf(o), done=i===flow.length-1, cancelled=o.status==='cancelled';
+    return `<article class="order"><header><div><b>Order ${esc(o.id)}</b><br><small>${when(o)} · ${typeLabel(o.type)}</small></div><span class="badge${done?' done':''}${cancelled?' cancelled':''}">${done||cancelled?chkIcon:''}${cancelled?'Cancelled':flow[i]}</span></header>
+    ${cancelled?'':timeline(flow,i)}<p class="kv"><b>Total</b><b>${money(o.total)}</b></p>
     <div class="btns row"><button class="btn ghost dark" data-od="${o.id}">View Order Details</button><button class="btn" data-reorder="${o.id}">Reorder</button></div>
-    <div class="odin" id="od-${o.id}" hidden>${custRows(o)}<p class="kv"><b>Payment</b><span>${esc(payLabel(o))}${o.payStatus?' · '+esc(o.payStatus):''}</span></p>${itemsHTML(o)}${rows(ordTotals(o))}</div></article>`;
+    <div class="odin" id="od-${o.id}" hidden>${o.status?`<p class="kv"><b>Restaurant status</b><span>${esc(o.status)}</span></p>`:''}${custRows(o)}<p class="kv"><b>Payment</b><span>${esc(payLabel(o))}${o.payStatus?' · '+esc(o.payStatus):''}</span></p>${itemsHTML(o)}${rows(ordTotals(o))}</div></article>`;
   }).join(''):'<p class="empty">You have no orders yet. Visit the menu to place your first one.</p>';
 }
 function reorder(id){
@@ -387,6 +390,7 @@ function route(){
   updateBar();
   $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded','false');
   window.scrollTo({top:0,behavior:'smooth'});
+  if(window.FDApp&&window.FDApp.onRoute) window.FDApp.onRoute(v);
 }
 
 const chk=(i,m)=>{ setErr(i,m); return !m; };
@@ -683,3 +687,17 @@ $('#yr').textContent=new Date().getFullYear();
 renderPopular(); route(); refresh();
 botInit();
 initGateway();
+
+/* Bridge for auth.js (Firebase sign-in + Firestore order sync). Harmless when auth is not configured. */
+window.FDApp={
+  get orders(){ return orders; },
+  set orders(v){ orders=v; store.set('fd_orders',orders); },
+  get draft(){ return draft; },
+  get items(){ return ITEMS; },
+  get view(){ return view; },
+  persistOrders(){ store.set('fd_orders',orders); },
+  refreshOrdersView(){ if(view==='orders') renderOrders(); },
+  refreshMenu(){ renderMenu(); renderPopular(); syncCards(); },
+  onOrderPlaced:null,
+  onRoute:null
+};
