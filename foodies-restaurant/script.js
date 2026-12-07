@@ -643,8 +643,144 @@ function botInit(){
     if(b&&b.dataset.go&&window.innerWidth<700) botState('min');       // keep the page visible after navigating on small screens
     else if(!b&&bot.open==='min'&&e.target.closest('#botHead')) botState('open');
   });
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&bot.open==='open') botState('min'); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#authOverlay').hidden&&bot.open==='open') botState('min'); });
   setTimeout(()=>{ if(bot.open==='closed'&&!bot.hint){ bot.hint=1; sess.set(bot); $('#botHint').hidden=false; setTimeout(()=>{ $('#botHint').hidden=true; },9000); } },1500);
+}
+
+/* ---------- Auth Modals (Frontend Preview Only) ---------- */
+function authInit(){
+  const overlay=$('#authOverlay'), loginMod=$('#loginModal'), regMod=$('#regModal'), loginBtn=$('#loginBtn');
+  if(!overlay||!loginMod||!regMod||!loginBtn) return;
+  let closeTimer=0, active='';
+  const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  const mobileOk=v=>/^[6-9]\d{9}$/.test(v);
+  const setAErr=(inp,msg)=>{
+    inp.classList.toggle('bad',!!msg);
+    const err=inp.closest('.auth-fg')?.querySelector('.auth-err');
+    if(err) err.textContent=msg||'';
+  };
+  const showNotice=(id,msg)=>{
+    const el=$('#'+id); if(!el) return;
+    el.textContent=msg||''; el.hidden=!msg;
+  };
+  const resetEyes=root=>{
+    $$('[data-eye]',root).forEach(b=>{
+      const inp=$('#'+b.dataset.eye);
+      if(inp) inp.type='password';
+      b.setAttribute('aria-pressed','false');
+      b.setAttribute('aria-label',b.dataset.eye==='regConfirm'?'Show confirm password':'Show password');
+    });
+  };
+  const clearModal=root=>{
+    $$('input',root).forEach(i=>setAErr(i,''));
+    $$('.auth-notice',root).forEach(n=>{ n.textContent=''; n.hidden=true; });
+    resetEyes(root);
+  };
+  const showMode=mode=>{
+    active=mode;
+    clearModal(loginMod); clearModal(regMod);
+    loginMod.hidden=mode!=='login';
+    regMod.hidden=mode!=='register';
+    const target=mode==='login'?$('#loginEmail'):$('#regName');
+    if(target) target.focus();
+  };
+  const openAuth=(mode='login')=>{
+    clearTimeout(closeTimer);
+    $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded','false');
+    overlay.hidden=false;
+    document.body.style.overflow='hidden';
+    loginBtn.setAttribute('aria-expanded','true');
+    showMode(mode);
+    void overlay.offsetWidth;
+    overlay.classList.add('open');
+  };
+  const closeAuth=(restoreFocus=true)=>{
+    if(overlay.hidden) return;
+    active='';
+    overlay.classList.remove('open');
+    document.body.style.overflow='';
+    loginBtn.setAttribute('aria-expanded','false');
+    clearModal(loginMod); clearModal(regMod);
+    const wait=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:220;
+    clearTimeout(closeTimer);
+    closeTimer=setTimeout(()=>{
+      if(!overlay.classList.contains('open')){
+        overlay.hidden=true; loginMod.hidden=true; regMod.hidden=true;
+      }
+    },wait);
+    if(restoreFocus) loginBtn.focus();
+  };
+
+  loginBtn.addEventListener('click',()=>openAuth('login'));
+  overlay.addEventListener('click',e=>{
+    if(e.target===overlay) return closeAuth();
+    if(e.target.closest('[data-auth-close]')) return closeAuth();
+    const sw=e.target.closest('[data-auth-switch]');
+    if(sw) return showMode(sw.dataset.authSwitch);
+    const eye=e.target.closest('[data-eye]');
+    if(eye){
+      const inp=$('#'+eye.dataset.eye); if(!inp) return;
+      const show=inp.type==='password';
+      inp.type=show?'text':'password';
+      eye.setAttribute('aria-pressed',String(show));
+      const base=eye.dataset.eye==='regConfirm'?'confirm password':'password';
+      eye.setAttribute('aria-label',(show?'Hide ':'Show ')+base);
+    }
+  });
+  overlay.addEventListener('input',e=>{
+    const inp=e.target;
+    if(inp.matches('.auth-in input')){
+      setAErr(inp,'');
+      const f=inp.closest('form');
+      if(f) showNotice(f.id==='loginForm'?'loginNotice':'regNotice','');
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!overlay.hidden){ e.preventDefault(); closeAuth(); }
+  });
+
+  $('#forgotBtn').addEventListener('click',()=>{
+    showNotice('loginNotice','Password reset is a frontend preview until backend authentication is configured.');
+  });
+  $('#googleBtn').addEventListener('click',()=>{
+    showNotice('loginNotice','Google Sign-In is a frontend preview until OAuth authentication is configured.');
+  });
+
+  $('#loginForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const f=e.target, email=f.email.value.trim(), pass=f.password.value;
+    let ok=true;
+    if(!email){ setAErr(f.email,'Enter your email address.'); ok=false; }
+    else if(!emailOk(email)){ setAErr(f.email,'Enter a valid email address.'); ok=false; }
+    else setAErr(f.email,'');
+    if(!pass){ setAErr(f.password,'Enter your password.'); ok=false; }
+    else setAErr(f.password,'');
+    if(!ok){ showNotice('loginNotice',''); return; }
+    showNotice('loginNotice','Frontend preview only: login requires backend authentication, which is not configured yet.');
+  });
+
+  $('#regForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const f=e.target, name=f.name.value.trim(), email=f.email.value.trim(), mob=f.mobile.value.trim(), p1=f.password.value, p2=f.confirmPassword.value;
+    let ok=true;
+    if(!name){ setAErr(f.name,'Enter your full name.'); ok=false; }
+    else if(name.length<2){ setAErr(f.name,'Enter at least 2 characters.'); ok=false; }
+    else setAErr(f.name,'');
+    if(!email){ setAErr(f.email,'Enter your email address.'); ok=false; }
+    else if(!emailOk(email)){ setAErr(f.email,'Enter a valid email address.'); ok=false; }
+    else setAErr(f.email,'');
+    if(!mob){ setAErr(f.mobile,'Enter your mobile number.'); ok=false; }
+    else if(!mobileOk(mob)){ setAErr(f.mobile,'Enter a valid 10-digit mobile number.'); ok=false; }
+    else setAErr(f.mobile,'');
+    if(!p1){ setAErr(f.password,'Create a password.'); ok=false; }
+    else if(p1.length<6){ setAErr(f.password,'Password must be at least 6 characters.'); ok=false; }
+    else setAErr(f.password,'');
+    if(!p2){ setAErr(f.confirmPassword,'Confirm your password.'); ok=false; }
+    else if(p1!==p2){ setAErr(f.confirmPassword,'Passwords do not match.'); ok=false; }
+    else setAErr(f.confirmPassword,'');
+    if(!ok){ showNotice('regNotice',''); return; }
+    showNotice('regNotice','Frontend preview only: account creation requires backend authentication, which is not configured yet.');
+  });
 }
 
 /* ---------- Events ---------- */
@@ -682,4 +818,5 @@ window.addEventListener('load',()=>setTimeout(()=>$('#loader').classList.add('do
 $('#yr').textContent=new Date().getFullYear();
 renderPopular(); route(); refresh();
 botInit();
+authInit();
 initGateway();
