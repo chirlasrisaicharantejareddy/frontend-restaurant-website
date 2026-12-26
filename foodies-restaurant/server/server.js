@@ -1,11 +1,13 @@
 'use strict';
-/* Foodies Restaurant: small payment server (Razorpay).
-   - Serves the website and exposes /api/config, /api/create-order, /api/verify-payment.
+/* Foodies Restaurant: backend server (Razorpay + Firebase ID token verification).
+   - Serves the website and exposes /api/config, /api/me, /api/orders, /api/create-order, /api/verify-payment.
    - Prices are recalculated here from the menu in script.js, so a customer cannot change the amount.
-   - Keys come from environment variables (.env). They are never sent to the browser except the public Key ID. */
+   - Verifies Firebase ID tokens against Google's public X.509 certificates (no private service account key required).
+   - Keys come from environment variables (.env). Private secrets are never sent to the browser. */
 const path = require('path'), crypto = require('crypto'), vm = require('vm'), fs = require('fs');
 const express = require('express');
 const ROOT = path.join(__dirname, '..');
+const GOOGLE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
 function loadPricing() {            // reads the same menu, tax, delivery fee and coupons the website uses
   const src = fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8');
@@ -33,36 +35,194 @@ function priceCart(P, items, couponCode, type) {
   return { sub, discount, code: discount ? code : '', tax, fee, total: sub - discount + tax + fee };
 }
 
-function createApp({ razorpay, keyId, keySecret, pricing = loadPricing() }) {
+function readFirebasePublicConfig(env = process.env) {
+  const pick = k => String(env[k] || '').trim();
+  return {
+    apiKey: pick('FIREBASE_API_KEY'),
+    authDomain: pick('FIREBASE_AUTH_DOMAIN') || 'foodies-restaurant-904dc.firebaseapp.com',
+    projectId: pick('FIREBASE_PROJECT_ID') || 'foodies-restaurant-904dc',
+    storageBucket: pick('FIREBASE_STORAGE_BUCKET') || 'foodies-restaurant-904dc.firebasestorage.app',
+    messagingSenderId: pick('FIREBASE_MESSAGING_SENDER_ID'),
+    appId: pick('FIREBASE_APP_ID')
+  };
+}
+
+let certCache = { certs: null, fetchedAt: 0, expiresAt: 0 };
+async function getGoogleCerts(force = false) {
+  const now = Date.now();
+  if (!force && certCache.certs && now < certCache.expiresAt) return certCache.certs;
+  const res = await fetch(GOOGLE_CERTS_URL);
+  if (!res.ok) throw httpErr(503, 'Could not fetch Firebase signing certificates.');
+  const cc = res.headers.get('cache-control') || '';
+  const m = cc.match(/max-age=(\d+)/i);
+  const maxAgeMs = (m ? Number(m[1]) : 3600) * 1000;
+  const certs = await res.json();
+  certCache = { certs, fetchedAt: now, expiresAt: now + maxAgeMs };
+  return certs;
+}
+
+function b64UrlJson(seg) {
+  const pad = seg.replace(/-/g, '+').replace(/_/g, '/');
+  return JSON.parse(Buffer.from(pad, 'base64').toString('utf8'));
+}
+
+async function verifyFirebaseIdToken(idToken, projectId) {
+  if (!projectId) throw httpErr(503, 'Firebase project ID is not configured on the server.');
+  if (typeof idToken !== 'string' || !idToken) throw httpErr(401, 'Missing authentication token.');
+  const parts = idToken.split('.');
+  if (parts.length !== 3) throw httpErr(401, 'Invalid authentication token.');
+  let header, payload;
+  try {
+    header = b64UrlJson(parts[0]);
+    payload = b64UrlJson(parts[1]);
+  } catch {
+    throw httpErr(401, 'Malformed authentication token.');
+  }
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string' || !header.kid) {
+    throw httpErr(401, 'Unsupported authentication token header.');
+  }
+  let certs = await getGoogleCerts(false);
+  if (!certs[header.kid] && Date.now() - certCache.fetchedAt > 30000) {
+    certs = await getGoogleCerts(true);
+  }
+  const certPem = certs[header.kid];
+  if (!certPem) throw httpErr(401, 'Unknown token signing key.');
+
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(parts[0] + '.' + parts[1]);
+  verifier.end();
+  const sigBuf = Buffer.from(parts[2].replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  if (!verifier.verify(crypto.createPublicKey(certPem), sigBuf)) {
+    throw httpErr(401, 'Invalid token signature.');
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) throw httpErr(401, 'Authentication session expired. Please log in again.');
+  if (typeof payload.iat !== 'number' || payload.iat > nowSec + 60) throw httpErr(401, 'Token issued-at time is invalid.');
+  if (payload.auth_time !== undefined && (typeof payload.auth_time !== 'number' || payload.auth_time > nowSec + 60)) {
+    throw httpErr(401, 'Token auth_time is invalid.');
+  }
+  if (payload.aud !== projectId) throw httpErr(401, 'Token audience mismatch.');
+  if (payload.iss !== `https://securetoken.google.com/${projectId}`) throw httpErr(401, 'Token issuer mismatch.');
+  if (typeof payload.sub !== 'string' || !payload.sub || payload.sub.length > 128) {
+    throw httpErr(401, 'Token subject (UID) is invalid.');
+  }
+
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === 'string' ? payload.email : '',
+    emailVerified: !!payload.email_verified,
+    name: typeof payload.name === 'string' ? payload.name : '',
+    claims: payload
+  };
+}
+
+function bearerToken(req) {
+  const h = String(req.headers.authorization || '');
+  const m = h.match(/^Bearer\s+(\S+)$/i);
+  return m ? m[1] : '';
+}
+
+function createApp({
+  razorpay = null,
+  keyId = null,
+  keySecret = null,
+  pricing = loadPricing(),
+  firebaseConfig = readFirebasePublicConfig(),
+  verifyIdToken = null
+} = {}) {
   const app = express(), pending = new Map(), hits = new Map();
   const online = !!(razorpay && keyId && keySecret);
+  const projectId = firebaseConfig.projectId || 'foodies-restaurant-904dc';
+  const verifyToken = verifyIdToken || (tok => verifyFirebaseIdToken(tok, projectId));
+
+  const requireAuth = async (req, res, next) => {
+    try {
+      const tok = bearerToken(req);
+      if (!tok) throw httpErr(401, 'Authentication required. Please log in.');
+      req.user = await verifyToken(tok);
+      next();
+    } catch (e) {
+      next(e.status ? e : httpErr(401, 'Invalid or expired authentication token.'));
+    }
+  };
+
+  const optionalAuth = async (req, res, next) => {
+    try {
+      const tok = bearerToken(req);
+      if (!tok) { req.user = null; return next(); }
+      req.user = await verifyToken(tok);
+      next();
+    } catch (e) {
+      next(e.status ? e : httpErr(401, 'Invalid or expired authentication token.'));
+    }
+  };
+
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '10kb' }));
-  app.use('/api', (req, res, next) => {          // basic rate limit: 30 requests per minute per IP
+  app.use(express.json({ limit: '16kb' }));
+  app.use('/api', (req, res, next) => {          // basic rate limit: 60 requests per minute per IP
     const k = req.ip, now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < 60000);
-    if (h.length >= 30) return res.status(429).json({ error: 'Too many requests. Please wait a minute.' });
+    if (h.length >= 60) return res.status(429).json({ error: 'Too many requests. Please wait a minute.' });
     h.push(now); hits.set(k, h); next();
   });
-  app.get('/api/config', (req, res) => res.json({ online, keyId: online ? keyId : null }));
 
-  app.post('/api/create-order', async (req, res, next) => {
+  app.get('/api/config', (req, res) => {
+    res.json({ online, keyId: online ? keyId : null, firebase: firebaseConfig });
+  });
+
+  app.get('/api/me', requireAuth, (req, res) => {
+    res.json({
+      uid: req.user.uid,
+      email: req.user.email,
+      emailVerified: req.user.emailVerified,
+      name: req.user.name
+    });
+  });
+
+  app.post('/api/orders', requireAuth, (req, res, next) => {
+    try {
+      const body = req.body || {};
+      if (body.uid && body.uid !== req.user.uid) {
+        throw httpErr(403, 'You cannot place or access orders for another user.');
+      }
+      if (body.paymentVerified === true || (body.status && body.status !== 'Order Placed') ||
+          'role' in body || 'isAdmin' in body || 'admin' in body || 'permissions' in body) {
+        throw httpErr(403, 'Customers cannot modify order status, verified payment flags, or permissions.');
+      }
+      const calc = priceCart(pricing, body.items, body.coupon, body.type);
+      res.json({
+        ok: true,
+        uid: req.user.uid,
+        calc,
+        status: 'Order Placed',
+        paymentVerified: false
+      });
+    } catch (e) { next(e); }
+  });
+
+  app.post('/api/create-order', optionalAuth, async (req, res, next) => {
     try {
       if (!online) throw httpErr(503, 'Online payments are not configured.');
       const { items, coupon, type } = req.body || {};
       const calc = priceCart(pricing, items, coupon, type);
-      const order = await razorpay.orders.create({ amount: calc.total * 100, currency: 'INR', receipt: 'FD' + Date.now(), notes: { type } });
-      pending.set(order.id, { calc, amount: calc.total * 100, verified: null, at: Date.now() });
+      const notes = { type };
+      if (req.user) notes.uid = req.user.uid;
+      const order = await razorpay.orders.create({ amount: calc.total * 100, currency: 'INR', receipt: 'FD' + Date.now(), notes });
+      pending.set(order.id, { calc, amount: calc.total * 100, verified: null, uid: req.user ? req.user.uid : null, at: Date.now() });
       for (const [k, v] of pending) if (Date.now() - v.at > 3600000) pending.delete(k);
       res.json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId, calc });
     } catch (e) { next(e); }
   });
 
-  app.post('/api/verify-payment', async (req, res, next) => {
+  app.post('/api/verify-payment', optionalAuth, async (req, res, next) => {
     try {
       if (!online) throw httpErr(503, 'Online payments are not configured.');
       const { razorpay_order_id: oid, razorpay_payment_id: pid, razorpay_signature: sig } = req.body || {};
       const rec = pending.get(oid);
       if (!rec || typeof pid !== 'string' || typeof sig !== 'string') throw httpErr(400, 'Unknown payment. Please contact the restaurant with your payment ID.');
+      if (rec.uid && (!req.user || req.user.uid !== rec.uid)) {
+        throw httpErr(req.user ? 403 : 401, 'You are not authorized to verify this payment.');
+      }
       const expected = crypto.createHmac('sha256', keySecret).update(oid + '|' + pid).digest('hex');
       const a = Buffer.from(expected), b = Buffer.from(sig);
       if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw httpErr(400, 'Payment signature could not be verified.');
@@ -76,24 +236,31 @@ function createApp({ razorpay, keyId, keySecret, pricing = loadPricing() }) {
     } catch (e) { next(e); }
   });
 
-  app.use((req, res, next) => /^\/(server|node_modules|package|\.env|\.git|README)/i.test(req.path) ? res.status(404).end() : next());
+  app.use((req, res, next) => /^\/(server|api|node_modules|package|\.env|\.git|README|firestore\.rules|firebase\.json|\.firebaserc|vercel\.json)/i.test(req.path) ? res.status(404).end() : next());
   app.use(express.static(ROOT, { dotfiles: 'deny', index: 'index.html' }));
   app.use((err, req, res, next) => {              // never leak internal details
     const status = err.status || (err.statusCode >= 400 && err.statusCode < 500 ? 502 : 500);
-    if (status >= 500) console.error('Payment server error:', err.error ? JSON.stringify(err.error) : err.message);
-    res.status(status).json({ error: status >= 500 ? 'The payment service had a problem. Please try again.' : err.message });
+    if (status >= 500) console.error('Server error:', err.error ? JSON.stringify(err.error) : err.message);
+    res.status(status).json({ error: status >= 500 ? 'The server encountered a problem. Please try again.' : err.message });
   });
   return app;
 }
 
-if (require.main === module) {
+function initFromEnv() {
   require('dotenv').config({ path: path.join(ROOT, '.env') });
-  const { RAZORPAY_KEY_ID: keyId, RAZORPAY_KEY_SECRET: keySecret, PORT = 3000 } = process.env;
+  const { RAZORPAY_KEY_ID: keyId, RAZORPAY_KEY_SECRET: keySecret } = process.env;
   let razorpay = null;
   if (keyId && keySecret) { const Razorpay = require('razorpay'); razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret }); }
-  createApp({ razorpay, keyId, keySecret }).listen(PORT, () => {
+  return createApp({ razorpay, keyId, keySecret, firebaseConfig: readFirebasePublicConfig(process.env) });
+}
+
+if (require.main === module) {
+  const app = initFromEnv();
+  const PORT = process.env.PORT || 3000;
+  const hasRz = !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  app.listen(PORT, () => {
     console.log(`Foodies Restaurant running at http://localhost:${PORT}`);
-    console.log(razorpay ? `Online payments: ON (${keyId.startsWith('rzp_live') ? 'LIVE' : 'TEST'} mode)` : 'Online payments: OFF (add Razorpay keys to .env). Demo payments still work.');
+    console.log(hasRz ? `Online payments: ON` : 'Online payments: OFF (add Razorpay keys to .env). Demo payments still work.');
   });
 }
-module.exports = { createApp, priceCart, loadPricing };
+module.exports = { createApp, initFromEnv, priceCart, loadPricing, verifyFirebaseIdToken, readFirebasePublicConfig };

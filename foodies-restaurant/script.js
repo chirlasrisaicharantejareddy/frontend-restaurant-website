@@ -99,6 +99,7 @@ const STEP_OF = {cart:0,details:1,summary:2,payment:3,confirm:4};
 let cart = store.get('fd_cart',{}), inst = store.get('fd_inst',{}), coupon = store.get('fd_coupon','');
 let draft = store.get('fd_draft',{type:'dinein'}), orders = store.get('fd_orders',[]);
 let view='home', cat='all', query='', toastTimer, placing=false, token='', couponMsg='';
+let authUser=null, userProfile=null, postAuthView='';
 if(!COUPONS[coupon]) coupon='';
 const saveDraft = ()=>store.set('fd_draft',draft);
 const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -224,13 +225,28 @@ function readForm(){
   [...$('#detailsForm').elements].forEach(el=>{ if(el.name&&el.name!=='type') d[el.name]=el.value; });
   return d;
 }
+function renderSavedAddresses(){
+  const wrap=$('#savedAddrWrap'), chips=$('#savedAddrChips');
+  if(!wrap||!chips) return;
+  const t=orderType(), list=(authUser&&userProfile&&Array.isArray(userProfile.addresses))?userProfile.addresses:[];
+  const show=t==='delivery'&&list.length>0;
+  wrap.hidden=!show;
+  if(!show){ chips.innerHTML=''; return; }
+  chips.innerHTML=list.map((a,idx)=>`<button type="button" data-use-addr="${idx}">${esc(a.label||'Address '+ (idx+1))} (${esc(a.pin||'')})</button>`).join('');
+}
 function updateFields(){
   const t=orderType();
   $$('#detailsForm [data-for]').forEach(l=>{ l.hidden=l.dataset.for!==t; });
+  renderSavedAddresses();
   $$('#detailsForm .err').forEach(e=>e.textContent=''); $$('#detailsForm .bad').forEach(i=>i.classList.remove('bad'));
 }
 function fillForm(){
   const f=$('#detailsForm');
+  if(authUser&&userProfile){
+    if(!String(draft.name||'').trim()&&userProfile.name) draft.name=userProfile.name;
+    if(!String(draft.mobile||'').trim()&&userProfile.mobile) draft.mobile=userProfile.mobile;
+    saveDraft();
+  }
   f.querySelectorAll('input[name=type]').forEach(r=>{ r.checked=r.value===(draft.type||'dinein'); });
   [...f.elements].forEach(el=>{ if(el.name&&el.name!=='type') el.value=draft[el.name]??''; });
   updateFields();
@@ -270,8 +286,17 @@ function renderPayment(){
    <aside class="panel price"><h3>Price details</h3>${rows(c)}<button class="btn wide" id="placeBtn" data-place>${btnLabel(t,draft.pay)}</button><button class="btn ghost dark wide" data-go="summary">Back</button></aside></div>`;
 }
 const payLabel = o=>PAYS[o.pay]?PAYS[o.pay].label:'Not recorded';
-const api=(url,body)=>fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined})
-  .then(async r=>{ const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||'Request failed'); return j; });
+const api=async (url,body)=>{
+  const headers=body?{'Content-Type':'application/json'}:{};
+  if(authUser&&window.FoodiesFirebase){
+    const tok=await window.FoodiesFirebase.getIdToken();
+    if(tok) headers.Authorization='Bearer '+tok;
+  }
+  const r=await fetch(url,{method:body?'POST':'GET',headers:Object.keys(headers).length?headers:undefined,body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||'Request failed');
+  return j;
+};
 let gateway={online:false}, paid=null;   // gateway.online becomes true only when the payment server has Razorpay keys
 function initGateway(){
   if(location.protocol==='file:') return;
@@ -292,9 +317,28 @@ function buildOrder(c,pay,payStatus,extra={}){
   if(o.guests) o.guests=Number(o.guests);
   return o;
 }
-function finishOrder(o){   // the cart is cleared only after the order has been created
-  if(!orders.some(x=>x.token===o.token)){ orders.unshift(o); store.set('fd_orders',orders); cart={}; inst={}; coupon=''; draft.pay=''; saveDraft(); saveCart(); }
-  placing=false; token=''; location.hash='#confirm';
+async function finishOrder(o){   // the cart is cleared only after the order has been created
+  try{
+    if(!orders.some(x=>x.token===o.token)){
+      if(authUser&&window.FoodiesFirebase&&window.FoodiesFirebase.isConfigured()){
+        if(location.protocol!=='file:'){
+          try{ await api('/api/orders',{uid:authUser.uid,type:o.type,coupon,items:o.items.map(i=>({id:i.id,qty:i.qty}))}); }
+          catch(e){ if(/Authentication|authorized|token|cannot/i.test(e.message)) throw e; }
+        }
+        const saved=await window.FoodiesFirebase.saveOrder(authUser.uid,o);
+        orders.unshift(saved);
+      }else{
+        orders.unshift(o);
+        store.set('fd_orders',orders);
+      }
+      cart={}; inst={}; coupon=''; draft.pay=''; saveDraft(); saveCart();
+    }
+    placing=false; token=''; location.hash='#confirm';
+  }catch(e){
+    placing=false;
+    payBtn(btnLabel(draft.type,draft.pay),false);
+    showPayErr(e.message||'Could not save your order. Please try again.');
+  }
 }
 function placeOrder(){
   if(paid) return confirmPaid();
@@ -324,7 +368,7 @@ async function confirmPaid(){   // server verifies the signature and amount befo
   placing=true; payBtn('Confirming payment…',true); showPayErr('');
   try{
     const v=await api('/api/verify-payment',paid.r), p=paid; paid=null;
-    finishOrder(buildOrder(v.calc,p.pay,'Paid (verified)',{paymentId:v.paymentId,gatewayOrderId:p.r.razorpay_order_id}));
+    await finishOrder(buildOrder(v.calc,p.pay,'Paid (verified)',{paymentId:v.paymentId,gatewayOrderId:p.r.razorpay_order_id}));
   }catch(e){
     placing=false; payBtn('Retry confirming payment',false);
     showPayErr(`Your payment (ID ${paid.r.razorpay_payment_id}) was received but we could not confirm it yet: ${e.message} Tap the button to retry and do not pay again. If it keeps failing, contact the restaurant with this payment ID.`);
@@ -647,21 +691,32 @@ function botInit(){
   setTimeout(()=>{ if(bot.open==='closed'&&!bot.hint){ bot.hint=1; sess.set(bot); $('#botHint').hidden=false; setTimeout(()=>{ $('#botHint').hidden=true; },9000); } },1500);
 }
 
-/* ---------- Auth Modals (Frontend Preview Only) ---------- */
+/* ---------- Firebase Authentication & Customer Profile ---------- */
 function authInit(){
-  const overlay=$('#authOverlay'), loginMod=$('#loginModal'), regMod=$('#regModal'), loginBtn=$('#loginBtn');
-  if(!overlay||!loginMod||!regMod||!loginBtn) return;
-  let closeTimer=0, active='';
+  const overlay=$('#authOverlay'), loginMod=$('#loginModal'), regMod=$('#regModal'), profMod=$('#profileModal');
+  const loginBtn=$('#loginBtn'), loginBtnText=$('#loginBtnText');
+  if(!overlay||!loginMod||!regMod||!profMod||!loginBtn) return;
+  let closeTimer=0, active='', busy=false;
+  const CHECKOUT_VIEWS=['cart','details','summary','payment'];
   const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
   const mobileOk=v=>/^[6-9]\d{9}$/.test(v);
+  const fb=()=>window.FoodiesFirebase||null;
   const setAErr=(inp,msg)=>{
     inp.classList.toggle('bad',!!msg);
     const err=inp.closest('.auth-fg')?.querySelector('.auth-err');
     if(err) err.textContent=msg||'';
   };
-  const showNotice=(id,msg)=>{
+  const showNotice=(id,msg,kind='warn')=>{
     const el=$('#'+id); if(!el) return;
     el.textContent=msg||''; el.hidden=!msg;
+    el.classList.toggle('ok',kind==='ok');
+    el.classList.toggle('err',kind==='err');
+  };
+  const setBusy=(btn,isBusy,busyLabel,idleLabel)=>{
+    busy=isBusy;
+    if(!btn) return;
+    btn.disabled=isBusy;
+    btn.textContent=isBusy?busyLabel:idleLabel;
   };
   const resetEyes=root=>{
     $$('[data-eye]',root).forEach(b=>{
@@ -673,19 +728,23 @@ function authInit(){
   };
   const clearModal=root=>{
     $$('input',root).forEach(i=>setAErr(i,''));
-    $$('.auth-notice',root).forEach(n=>{ n.textContent=''; n.hidden=true; });
+    $$('.auth-notice',root).forEach(n=>{ n.textContent=''; n.hidden=true; n.classList.remove('ok','err'); });
     resetEyes(root);
   };
   const showMode=mode=>{
     active=mode;
-    clearModal(loginMod); clearModal(regMod);
+    clearModal(loginMod); clearModal(regMod); clearModal(profMod);
     loginMod.hidden=mode!=='login';
     regMod.hidden=mode!=='register';
-    const target=mode==='login'?$('#loginEmail'):$('#regName');
+    profMod.hidden=mode!=='profile';
+    if(mode==='profile') renderProfileModal();
+    const target=mode==='login'?$('#loginEmail'):mode==='register'?$('#regName'):$('#profName');
     if(target) target.focus();
   };
   const openAuth=(mode='login')=>{
     clearTimeout(closeTimer);
+    if(mode!=='profile'&&CHECKOUT_VIEWS.includes(view)) postAuthView=view;
+    else if(mode!=='profile') postAuthView='';
     $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded','false');
     overlay.hidden=false;
     document.body.style.overflow='hidden';
@@ -700,18 +759,120 @@ function authInit(){
     overlay.classList.remove('open');
     document.body.style.overflow='';
     loginBtn.setAttribute('aria-expanded','false');
-    clearModal(loginMod); clearModal(regMod);
+    clearModal(loginMod); clearModal(regMod); clearModal(profMod);
+    const addrF=$('#addrForm'); if(addrF) addrF.hidden=true;
     const wait=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:220;
     clearTimeout(closeTimer);
     closeTimer=setTimeout(()=>{
       if(!overlay.classList.contains('open')){
-        overlay.hidden=true; loginMod.hidden=true; regMod.hidden=true;
+        overlay.hidden=true; loginMod.hidden=true; regMod.hidden=true; profMod.hidden=true;
       }
     },wait);
     if(restoreFocus) loginBtn.focus();
   };
 
-  loginBtn.addEventListener('click',()=>openAuth('login'));
+  function updateNavbarAuth(){
+    if(authUser){
+      const raw=(userProfile&&userProfile.name)||authUser.displayName||authUser.email||'Profile';
+      const first=String(raw).trim().split(/\s+/)[0]||'Profile';
+      if(loginBtnText) loginBtnText.textContent=first;
+      loginBtn.classList.add('is-user');
+      loginBtn.setAttribute('aria-label','Open customer profile for '+raw);
+    }else{
+      if(loginBtnText) loginBtnText.textContent='Login';
+      loginBtn.classList.remove('is-user');
+      loginBtn.setAttribute('aria-label','Login');
+    }
+  }
+
+  function renderAddressList(){
+    const box=$('#addrList'); if(!box) return;
+    const list=(userProfile&&Array.isArray(userProfile.addresses))?userProfile.addresses:[];
+    if(!list.length){
+      box.innerHTML='<p class="addr-empty">No saved delivery addresses yet.</p>';
+      return;
+    }
+    box.innerHTML=list.map(a=>{
+      const full=[a.house,a.street,a.area,a.city,a.pin].filter(Boolean).join(', ')+(a.landmark?' (near '+a.landmark+')':'');
+      return `<div class="addr-item"><div><b>${esc(a.label||'Address')}</b><small>${esc(full)}</small></div><button type="button" class="addr-del" data-del-addr="${esc(a.id)}">Remove</button></div>`;
+    }).join('');
+  }
+
+  function renderProfileModal(){
+    if(!authUser) return;
+    const name=(userProfile&&userProfile.name)||authUser.displayName||'Customer';
+    $('#profTitle').textContent=name;
+    $('#profEmailText').textContent=authUser.email||'';
+    $('#profName').value=name;
+    $('#profMobile').value=(userProfile&&userProfile.mobile)||'';
+    const badge=$('#profVerifyBadge'), resend=$('#resendVerifyBtn'), refreshBtn=$('#refreshVerifyBtn');
+    const verified=!!authUser.emailVerified;
+    badge.textContent=verified?'Email Verified':'Email Not Verified';
+    badge.className='prof-badge '+(verified?'ok':'warn');
+    if(resend) resend.hidden=verified;
+    if(refreshBtn) refreshBtn.hidden=verified;
+    renderAddressList();
+  }
+
+  function afterAuthSuccess(msg){
+    const target=(postAuthView&&CHECKOUT_VIEWS.includes(postAuthView)&&count())?postAuthView:'home';
+    postAuthView='';
+    closeAuth(false);
+    if(msg) toast(msg);
+    if(location.hash!=='#'+target) location.hash='#'+target;
+  }
+
+  async function syncSignedInUser(user){
+    authUser=user||null;
+    updateNavbarAuth();
+    const svc=fb();
+    if(!authUser||!svc||!svc.isConfigured()){
+      userProfile=null;
+      orders=store.get('fd_orders',[]);
+      updateNavbarAuth();
+      if(view==='orders') renderOrders();
+      if(view==='details') fillForm();
+      return;
+    }
+    try{
+      userProfile=await svc.getProfile(authUser.uid);
+    }catch{
+      userProfile={ uid:authUser.uid, name:authUser.displayName||'Customer', email:authUser.email||'', mobile:'', addresses:[] };
+    }
+    updateNavbarAuth();
+    if(active==='profile') renderProfileModal();
+    if(view==='details') fillForm();
+    try{
+      orders=await svc.loadOrders(authUser.uid);
+    }catch{
+      orders=[];
+    }
+    if(view==='orders') renderOrders();
+  }
+
+  function bindFirebase(){
+    const svc=fb();
+    if(!svc) return;
+    svc.onAuthChange(user=>{ syncSignedInUser(user); });
+  }
+  if(fb()) bindFirebase();
+  window.addEventListener('fd:fb-ready',bindFirebase,{once:true});
+
+  async function ensureConfigured(noticeId){
+    const svc=fb();
+    if(!svc){
+      showNotice(noticeId,'Firebase SDK failed to load. Check your internet connection and reload.','err');
+      return null;
+    }
+    await svc.waitReady();
+    if(!svc.isConfigured()){
+      showNotice(noticeId,'Firebase is not configured yet. Add your Firebase Web Configuration in firebase-config.js (or .env on the server).','err');
+      return null;
+    }
+    return svc;
+  }
+
+  loginBtn.addEventListener('click',()=>openAuth(authUser?'profile':'login'));
   overlay.addEventListener('click',e=>{
     if(e.target===overlay) return closeAuth();
     if(e.target.closest('[data-auth-close]')) return closeAuth();
@@ -732,23 +893,56 @@ function authInit(){
     if(inp.matches('.auth-in input')){
       setAErr(inp,'');
       const f=inp.closest('form');
-      if(f) showNotice(f.id==='loginForm'?'loginNotice':'regNotice','');
+      if(f){
+        const map={loginForm:'loginNotice',regForm:'regNotice',profileForm:'profNotice',addrForm:'addrNotice'};
+        if(map[f.id]) showNotice(map[f.id],'');
+      }
     }
   });
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!overlay.hidden){ e.preventDefault(); closeAuth(); }
   });
 
-  $('#forgotBtn').addEventListener('click',()=>{
-    showNotice('loginNotice','Password reset is a frontend preview until backend authentication is configured.');
-  });
-  $('#googleBtn').addEventListener('click',()=>{
-    showNotice('loginNotice','Google Sign-In is a frontend preview until OAuth authentication is configured.');
+  $('#forgotBtn').addEventListener('click',async()=>{
+    if(busy) return;
+    const emailInput=$('#loginEmail'), email=emailInput.value.trim();
+    if(!email||!emailOk(email)){
+      setAErr(emailInput,'Enter your registered email address first, then click Forgot Password.');
+      emailInput.focus();
+      return;
+    }
+    const svc=await ensureConfigured('loginNotice'); if(!svc) return;
+    try{
+      await svc.sendReset(email);
+      showNotice('loginNotice',`Password reset email sent to ${email}. Check your inbox and spam folder.`,'ok');
+    }catch(err){
+      const fe=svc.friendlyError(err);
+      if(fe.field==='email') setAErr(emailInput,fe.msg);
+      else showNotice('loginNotice',fe.msg,'err');
+    }
   });
 
-  $('#loginForm').addEventListener('submit',e=>{
+  $('#googleBtn').addEventListener('click',async()=>{
+    if(busy) return;
+    const svc=await ensureConfigured('loginNotice'); if(!svc) return;
+    const btn=$('#googleBtn');
+    btn.disabled=true;
+    try{
+      const res=await svc.loginWithGoogle();
+      await syncSignedInUser(res.user);
+      afterAuthSuccess(`Signed in as ${(res.profile&&res.profile.name)||res.user.displayName||res.user.email}`);
+    }catch(err){
+      const fe=svc.friendlyError(err);
+      showNotice('loginNotice',fe.msg,'err');
+    }finally{
+      btn.disabled=false;
+    }
+  });
+
+  $('#loginForm').addEventListener('submit',async e=>{
     e.preventDefault();
-    const f=e.target, email=f.email.value.trim(), pass=f.password.value;
+    if(busy) return;
+    const f=e.target, email=f.email.value.trim(), pass=f.password.value, remember=!!f.remember.checked;
     let ok=true;
     if(!email){ setAErr(f.email,'Enter your email address.'); ok=false; }
     else if(!emailOk(email)){ setAErr(f.email,'Enter a valid email address.'); ok=false; }
@@ -756,11 +950,27 @@ function authInit(){
     if(!pass){ setAErr(f.password,'Enter your password.'); ok=false; }
     else setAErr(f.password,'');
     if(!ok){ showNotice('loginNotice',''); return; }
-    showNotice('loginNotice','Frontend preview only: login requires backend authentication, which is not configured yet.');
+    const svc=await ensureConfigured('loginNotice'); if(!svc) return;
+    const btn=f.querySelector('.auth-submit');
+    setBusy(btn,true,'Logging in…','Login');
+    try{
+      const res=await svc.login({email,password:pass,remember});
+      f.password.value='';
+      await syncSignedInUser(res.user);
+      afterAuthSuccess(`Welcome back, ${(res.profile&&res.profile.name)||res.user.displayName||email}!`);
+    }catch(err){
+      const fe=svc.friendlyError(err);
+      if(fe.field==='email') setAErr(f.email,fe.msg);
+      else if(fe.field==='password') setAErr(f.password,fe.msg);
+      else showNotice('loginNotice',fe.msg,'err');
+    }finally{
+      setBusy(btn,false,'Logging in…','Login');
+    }
   });
 
-  $('#regForm').addEventListener('submit',e=>{
+  $('#regForm').addEventListener('submit',async e=>{
     e.preventDefault();
+    if(busy) return;
     const f=e.target, name=f.name.value.trim(), email=f.email.value.trim(), mob=f.mobile.value.trim(), p1=f.password.value, p2=f.confirmPassword.value;
     let ok=true;
     if(!name){ setAErr(f.name,'Enter your full name.'); ok=false; }
@@ -779,7 +989,146 @@ function authInit(){
     else if(p1!==p2){ setAErr(f.confirmPassword,'Passwords do not match.'); ok=false; }
     else setAErr(f.confirmPassword,'');
     if(!ok){ showNotice('regNotice',''); return; }
-    showNotice('regNotice','Frontend preview only: account creation requires backend authentication, which is not configured yet.');
+    const svc=await ensureConfigured('regNotice'); if(!svc) return;
+    const btn=f.querySelector('.auth-submit');
+    setBusy(btn,true,'Creating Account…','Create Account');
+    try{
+      const res=await svc.register({name,email,mobile:mob,password:p1});
+      f.password.value=''; f.confirmPassword.value='';
+      await syncSignedInUser(res.user);
+      afterAuthSuccess(res.verificationSent?`Account created! Verification link sent to ${email}`:'Account created and signed in!');
+    }catch(err){
+      if(svc.getCurrentUser()) await syncSignedInUser(svc.getCurrentUser());
+      const fe=svc.friendlyError(err);
+      if(fe.field==='email') setAErr(f.email,fe.msg);
+      else if(fe.field==='password') setAErr(f.password,fe.msg);
+      else showNotice('regNotice',fe.msg,'err');
+    }finally{
+      setBusy(btn,false,'Creating Account…','Create Account');
+    }
+  });
+
+  $('#resendVerifyBtn').addEventListener('click',async()=>{
+    const svc=fb(); if(!svc||!authUser) return;
+    try{
+      await svc.resendVerification();
+      showNotice('profNotice',`Verification link sent to ${authUser.email}. Check your inbox.`,'ok');
+    }catch(err){
+      showNotice('profNotice',svc.friendlyError(err).msg,'err');
+    }
+  });
+
+  $('#refreshVerifyBtn').addEventListener('click',async()=>{
+    const svc=fb(); if(!svc||!authUser) return;
+    try{
+      authUser=await svc.reloadUser();
+      renderProfileModal();
+      showNotice('profNotice',authUser&&authUser.emailVerified?'Email verified! You can now edit your profile and saved addresses.':'Email is still not verified yet. Please click the link in your email.',authUser&&authUser.emailVerified?'ok':'warn');
+    }catch(err){
+      showNotice('profNotice',svc.friendlyError(err).msg,'err');
+    }
+  });
+
+  $('#profileForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(busy||!authUser) return;
+    const f=e.target, name=f.name.value.trim(), mob=f.mobile.value.trim();
+    let ok=true;
+    if(name.length<2){ setAErr(f.name,'Enter at least 2 characters.'); ok=false; } else setAErr(f.name,'');
+    if(mob&&!mobileOk(mob)){ setAErr(f.mobile,'Enter a valid 10-digit mobile number.'); ok=false; } else setAErr(f.mobile,'');
+    if(!ok) return;
+    const svc=fb(); if(!svc) return;
+    const btn=$('#profSaveBtn');
+    setBusy(btn,true,'Saving…','Save Profile');
+    try{
+      userProfile=await svc.updateProfileData(authUser.uid,{name,mobile:mob});
+      updateNavbarAuth();
+      renderProfileModal();
+      if(view==='details') fillForm();
+      showNotice('profNotice','Profile updated successfully.','ok');
+    }catch(err){
+      showNotice('profNotice',svc.friendlyError(err).msg,'err');
+    }finally{
+      setBusy(btn,false,'Saving…','Save Profile');
+    }
+  });
+
+  $('#toggleAddrBtn').addEventListener('click',()=>{
+    const af=$('#addrForm');
+    af.hidden=!af.hidden;
+    if(!af.hidden) $('#addrLabel').focus();
+  });
+  $('#cancelAddrBtn').addEventListener('click',()=>{
+    const af=$('#addrForm'); af.reset(); clearModal(af); af.hidden=true;
+  });
+
+  $('#addrForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(busy||!authUser) return;
+    const f=e.target, label=f.label.value.trim(), house=f.house.value.trim(), street=f.street.value.trim(), area=f.area.value.trim(), city=f.city.value.trim(), pin=f.pin.value.trim(), landmark=f.landmark.value.trim();
+    let ok=true;
+    if(!label){ setAErr(f.label,'Enter a label (e.g. Home).'); ok=false; } else setAErr(f.label,'');
+    if(!house){ setAErr(f.house,'Enter house or flat number.'); ok=false; } else setAErr(f.house,'');
+    if(street.length<3){ setAErr(f.street,'Enter your street.'); ok=false; } else setAErr(f.street,'');
+    if(area.length<2){ setAErr(f.area,'Enter your area.'); ok=false; } else setAErr(f.area,'');
+    if(city.length<2){ setAErr(f.city,'Enter your city.'); ok=false; } else setAErr(f.city,'');
+    if(!/^[1-9]\d{5}$/.test(pin)){ setAErr(f.pin,'Enter 6-digit PIN code.'); ok=false; } else setAErr(f.pin,'');
+    if(!ok) return;
+    const svc=fb(); if(!svc) return;
+    const existing=(userProfile&&Array.isArray(userProfile.addresses))?userProfile.addresses:[];
+    if(existing.length>=10){ showNotice('addrNotice','You can save up to 10 delivery addresses.','err'); return; }
+    const next=[...existing,{id:uid(),label,house,street,area,city,pin,landmark}];
+    const btn=$('#addrSaveBtn');
+    setBusy(btn,true,'Saving…','Save Address');
+    try{
+      const saved=await svc.saveAddresses(authUser.uid,next);
+      userProfile={...userProfile,addresses:saved};
+      f.reset(); f.hidden=true;
+      renderAddressList();
+      renderSavedAddresses();
+      showNotice('addrNotice','Delivery address saved.','ok');
+    }catch(err){
+      showNotice('addrNotice',svc.friendlyError(err).msg,'err');
+    }finally{
+      setBusy(btn,false,'Saving…','Save Address');
+    }
+  });
+
+  $('#addrList').addEventListener('click',async e=>{
+    const del=e.target.closest('[data-del-addr]');
+    if(!del||!authUser) return;
+    const svc=fb(); if(!svc) return;
+    const existing=(userProfile&&Array.isArray(userProfile.addresses))?userProfile.addresses:[];
+    const next=existing.filter(a=>a.id!==del.dataset.delAddr);
+    try{
+      const saved=await svc.saveAddresses(authUser.uid,next);
+      userProfile={...userProfile,addresses:saved};
+      renderAddressList();
+      renderSavedAddresses();
+      showNotice('addrNotice','Address removed.','ok');
+    }catch(err){
+      showNotice('addrNotice',svc.friendlyError(err).msg,'err');
+    }
+  });
+
+  $('#profOrdersBtn').addEventListener('click',()=>{
+    closeAuth(false);
+    location.hash='#orders';
+  });
+
+  $('#logoutBtn').addEventListener('click',async()=>{
+    const svc=fb(); if(!svc) return;
+    try{
+      await svc.logout();
+      draft={type:draft.type||'dinein'};
+      saveDraft();
+      await syncSignedInUser(null);
+      closeAuth(false);
+      toast('Logged out securely');
+      if(location.hash!=='#home') location.hash='#home';
+    }catch(err){
+      showNotice('profNotice',svc.friendlyError(err).msg,'err');
+    }
   });
 }
 
@@ -797,6 +1146,14 @@ document.addEventListener('click',e=>{
   else if('place' in d) placeOrder();
   else if(d.od){ const x=$('#od-'+d.od); x.hidden=!x.hidden; t.textContent=x.hidden?'View Order Details':'Hide Order Details'; }
   else if(d.reorder) reorder(d.reorder);
+  else if(d.useAddr!==undefined){
+    const a=userProfile&&userProfile.addresses&&userProfile.addresses[+d.useAddr];
+    if(a){
+      const f=$('#detailsForm');
+      ['house','street','area','city','pin','landmark'].forEach(k=>{ draft[k]=a[k]||''; if(f&&f[k]) f[k].value=draft[k]; });
+      saveDraft(); toast(`Applied "${a.label||'Address'}"`);
+    }
+  }
   else if(d.soc){ e.preventDefault(); toast(d.soc+' link is a placeholder'); }
 });
 document.addEventListener('input',e=>{

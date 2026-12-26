@@ -20,7 +20,9 @@ nav{display:flex;align-items:center;justify-content:center;gap:.25rem}
 nav a{text-decoration:none;padding:.45rem 1rem;border-radius:99px;white-space:nowrap}
 nav a:hover,nav a.on{background:var(--brown);color:var(--gold)}
 .top-actions{justify-self:end;display:flex;align-items:center;gap:.65rem;flex-shrink:0}
-.loginbtn{display:inline-flex;align-items:center;gap:.42rem;background:rgba(255,176,0,.06);color:#FFB000;border:1.5px solid #FFB000;border-radius:10px;padding:.4rem .9rem;font:700 .96rem Mukta;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background .15s,transform .15s}
+.loginbtn{display:inline-flex;align-items:center;gap:.42rem;background:rgba(255,176,0,.06);color:#FFB000;border:1.5px solid #FFB000;border-radius:10px;padding:.4rem .9rem;font:700 .96rem Mukta;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background .15s,transform .15s;max-width:165px}
+.loginbtn span{overflow:hidden;text-overflow:ellipsis}
+.loginbtn.is-user{background:rgba(255,176,0,.14);border-radius:999px}
 .loginbtn svg{width:17px;height:17px;flex-shrink:0}
 .loginbtn:hover{background:rgba(255,176,0,.18);transform:translateY(-1px)}
 .cartbtn{text-decoration:none;display:inline-flex;align-items:center;gap:.2rem;white-space:nowrap}
@@ -173,7 +175,7 @@ body.hasbar{padding-bottom:68px;--barh:68px}
 @media(max-width:480px){
  .top{padding:.3rem .75rem;column-gap:.5rem}
  .top-actions{gap:.45rem}
- .loginbtn{padding:.34rem .65rem;font-size:.88rem;gap:.3rem}
+ .loginbtn{padding:.34rem .65rem;font-size:.88rem;gap:.3rem;max-width:118px}
  .loginbtn svg{width:15px;height:15px}
  .cartbtn{padding:.36rem .72rem;font-size:.92rem}
 }
@@ -275,6 +277,8 @@ body[data-view="details"] main,body[data-view="summary"] main,body[data-view="pa
 .auth-submit{width:100%;border:0;border-radius:999px;padding:.68rem 1.2rem;background:linear-gradient(135deg,#ffc42c 0%,#ffb000 55%,#e59400 100%);color:#120b08;font:700 1.02rem Mukta,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(255,176,0,.28);transition:transform .15s,filter .15s}
 .auth-submit:hover{transform:translateY(-1px);filter:brightness(1.06)}
 .auth-notice{margin:.15rem 0 0;padding:.55rem .75rem;border-radius:10px;background:rgba(255,176,0,.12);border:1px solid rgba(255,176,0,.45);color:#ffd67a;font-size:.86rem;line-height:1.35;text-align:center}
+.auth-notice.ok{background:rgba(26,138,58,.18);border-color:rgba(122,229,149,.5);color:#9bf2b2}
+.auth-notice.err{background:rgba(211,47,47,.18);border-color:rgba(255,138,128,.5);color:#ff9e96}
 .auth-or{display:flex;align-items:center;gap:.75rem;margin:.9rem 0;color:#9a948c;font-size:.82rem;font-weight:600}
 .auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:#36312c}
 .auth-google{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:.6rem;background:#fff;color:#1f1f1f;border:1px solid #e6e2dc;border-radius:999px;padding:.64rem 1.2rem;font:700 .96rem Mukta,system-ui,sans-serif;cursor:pointer;transition:background .15s,transform .15s}
@@ -286,4 +290,42 @@ body[data-view="details"] main,body[data-view="summary"] main,body[data-view="pa
  .auth-card{padding:1.35rem 1.15rem 1.2rem;border-radius:16px}
  .auth-logo{height:56px}
  .auth-title{font-size:1.38rem}
+ .addr-grid2{grid-template-columns:1fr}
 }
+
+/* Customer Profile Modal & Saved Addresses */
+.prof-card{width:min(470px,100%)}
+.prof-inner{text-align:left}
+.prof-head{display:flex;align-items:center;gap:.85rem;margin-bottom:1rem;padding-right:1.6rem}
+.prof-avatar{width:48px;height:48px;border-radius:50%;background:rgba(255,176,0,.14);border:1.5px solid #FFB000;color:#FFB000;display:grid;place-items:center;flex-shrink:0}
+.prof-avatar svg{width:24px;height:24px}
+.prof-head .auth-title{font-size:1.35rem;margin-bottom:.1rem}
+.prof-email{margin:0 0 .35rem;word-break:break-word;font-size:.86rem}
+.prof-vrow{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem .65rem}
+.prof-badge{display:inline-flex;align-items:center;padding:.12rem .6rem;border-radius:999px;font-size:.76rem;font-weight:700}
+.prof-badge.ok{background:rgba(26,138,58,.2);color:#7ae595;border:1px solid rgba(122,229,149,.45)}
+.prof-badge.warn{background:rgba(255,176,0,.14);color:#ffd266;border:1px solid rgba(255,176,0,.45)}
+.prof-sec{border-top:1px solid #2e2924;padding-top:.9rem;margin-top:.9rem}
+.prof-sechead{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.6rem}
+.prof-h3{margin:0 0 .5rem;font-size:1rem;font-family:Mukta,system-ui,sans-serif;font-weight:700;color:#FFB000}
+.prof-sechead .prof-h3{margin:0}
+.auth-in.no-ico input{padding-left:.85rem}
+.addr-list{display:grid;gap:.5rem}
+.addr-empty{margin:0;font-size:.86rem;color:#9a948c}
+.addr-item{display:flex;align-items:flex-start;justify-content:space-between;gap:.65rem;padding:.6rem .75rem;background:#1e1c19;border:1px solid #3c3731;border-radius:10px}
+.addr-item b{display:block;color:#FFB000;font-size:.88rem}
+.addr-item small{display:block;color:#d6d0c8;font-size:.82rem;line-height:1.3}
+.addr-del{background:none;border:0;color:#ff867c;font:600 .8rem Mukta,system-ui,sans-serif;cursor:pointer;padding:.15rem .35rem;flex-shrink:0}
+.addr-del:hover{text-decoration:underline}
+.addr-form{margin-top:.7rem}
+.addr-grid2{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+.prof-actions{display:flex;gap:.6rem;margin-top:.2rem}
+.prof-foot{margin-top:1rem;padding-top:.85rem;border-top:1px solid #2e2924}
+.prof-btn-ghost,.prof-btn-danger{flex:1;border-radius:999px;padding:.58rem 1rem;font:700 .94rem Mukta,system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+.prof-btn-ghost{background:transparent;color:#eae5de;border:1.5px solid #575049}
+.prof-btn-ghost:hover{border-color:#FFB000;color:#FFB000}
+.prof-btn-danger{background:rgba(211,47,47,.16);color:#ff8a80;border:1.5px solid rgba(255,138,128,.45)}
+.prof-btn-danger:hover{background:rgba(211,47,47,.28)}
+.auth-submit:disabled{opacity:.65;cursor:wait;transform:none}
+.saved-addr{display:grid;gap:.4rem;padding:.75rem;border-radius:10px;background:#fff8e6;border:1.5px solid #e6cf9f}
+.saved-addr-lbl{font-size:.88rem;font-weight:700;color:var(--brown)}

@@ -6,7 +6,7 @@
 <title>Foodies Restaurant – Good Food, Great Taste, Happy Moments!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div id="loader" aria-hidden="true"><span>🍛</span><p>Heating the tawa…</p></div>
@@ -24,7 +24,7 @@
     <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">☰</button>
     <button type="button" class="loginbtn" id="loginBtn" aria-haspopup="dialog" aria-expanded="false">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span>Login</span>
+      <span id="loginBtnText">Login</span>
     </button>
     <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
   </div>
@@ -111,6 +111,10 @@
     <label data-for="dinein">Table number<input name="table" maxlength="5" placeholder="e.g. 7"><small class="err"></small></label>
     <label data-for="dinein">Number of guests<input name="guests" type="number" min="1" max="20" inputmode="numeric" placeholder="1 to 20"><small class="err"></small></label>
     <label data-for="takeaway" hidden>Preferred pickup time<input name="pickup" type="time" min="11:00" max="23:00"><small class="err"></small></label>
+    <div id="savedAddrWrap" class="saved-addr" hidden>
+      <span class="saved-addr-lbl">Saved delivery addresses</span>
+      <div id="savedAddrChips" class="chips"></div>
+    </div>
     <label data-for="delivery" hidden>House / flat number<input name="house" autocomplete="address-line1"><small class="err"></small></label>
     <label data-for="delivery" hidden>Street<input name="street" autocomplete="address-line2"><small class="err"></small></label>
     <label data-for="delivery" hidden>Area<input name="area"><small class="err"></small></label>
@@ -282,8 +286,123 @@
       <p class="auth-switch">Already have an account? <button type="button" class="auth-link" data-auth-switch="login">Login</button></p>
     </div>
   </section>
+
+  <section id="profileModal" class="auth-card prof-card" role="dialog" aria-modal="true" aria-labelledby="profTitle" hidden>
+    <div class="auth-deco" aria-hidden="true">
+      <svg class="deco-hat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 36c-5 0-9-4-9-9a9 9 0 0 1 11-8.8A12 12 0 0 1 44 18.2 9 9 0 0 1 46 36v10H18V36Z"/><path d="M18 46h28M24 38v8M32 36v10M40 38v8"/></svg>
+      <svg class="deco-cutlery" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10v16a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V10M23 10v44M43 10c-4 0-7 4-7 10 0 5 2.5 8.5 7 9v25"/></svg>
+      <svg class="deco-leaf-l" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 52C12 30 28 14 50 14c0 22-16 38-38 38Z"/><path d="M12 52L42 22M24 40v-9M32 32h9"/></svg>
+      <svg class="deco-leaf-r" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52C52 30 36 14 14 14c0 22 16 38 38 38Z"/><path d="M52 52L22 22M40 40v-9M32 32h-9"/></svg>
+    </div>
+    <button type="button" class="auth-close" data-auth-close aria-label="Close popup">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="auth-inner prof-inner">
+      <div class="prof-head">
+        <div class="prof-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div>
+          <h2 id="profTitle" class="auth-title">My Profile</h2>
+          <p id="profEmailText" class="auth-sub prof-email"></p>
+          <div class="prof-vrow">
+            <span id="profVerifyBadge" class="prof-badge warn">Email Not Verified</span>
+            <button type="button" id="resendVerifyBtn" class="auth-link" hidden>Resend Link</button>
+            <button type="button" id="refreshVerifyBtn" class="auth-link" hidden>Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <form id="profileForm" class="auth-form prof-sec" novalidate>
+        <h3 class="prof-h3">Account Details</h3>
+        <div class="auth-fg">
+          <div class="auth-in">
+            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+            <input id="profName" name="name" type="text" placeholder="Full Name" autocomplete="name" aria-label="Full Name" required>
+          </div>
+          <small class="auth-err" role="alert"></small>
+        </div>
+        <div class="auth-fg">
+          <div class="auth-in">
+            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg></span>
+            <input id="profMobile" name="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit Mobile Number" autocomplete="tel" aria-label="Mobile Number">
+          </div>
+          <small class="auth-err" role="alert"></small>
+        </div>
+        <button class="auth-submit" id="profSaveBtn" type="submit">Save Profile</button>
+        <p class="auth-notice" id="profNotice" role="status" hidden></p>
+      </form>
+
+      <div class="prof-sec">
+        <div class="prof-sechead">
+          <h3 class="prof-h3">Saved Delivery Addresses</h3>
+          <button type="button" id="toggleAddrBtn" class="auth-link">+ Add Address</button>
+        </div>
+        <div id="addrList" class="addr-list"></div>
+        <form id="addrForm" class="auth-form addr-form" novalidate hidden>
+          <div class="auth-fg">
+            <div class="auth-in no-ico">
+              <input id="addrLabel" name="label" type="text" maxlength="20" placeholder="Label (e.g. Home, Work)" aria-label="Address Label" required>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="addr-grid2">
+            <div class="auth-fg">
+              <div class="auth-in no-ico">
+                <input id="addrHouse" name="house" type="text" placeholder="House / Flat No." aria-label="House or Flat number" required>
+              </div>
+              <small class="auth-err" role="alert"></small>
+            </div>
+            <div class="auth-fg">
+              <div class="auth-in no-ico">
+                <input id="addrPin" name="pin" type="text" inputmode="numeric" maxlength="6" placeholder="PIN Code" aria-label="PIN code" required>
+              </div>
+              <small class="auth-err" role="alert"></small>
+            </div>
+          </div>
+          <div class="auth-fg">
+            <div class="auth-in no-ico">
+              <input id="addrStreet" name="street" type="text" placeholder="Street" aria-label="Street" required>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="addr-grid2">
+            <div class="auth-fg">
+              <div class="auth-in no-ico">
+                <input id="addrArea" name="area" type="text" placeholder="Area" aria-label="Area" required>
+              </div>
+              <small class="auth-err" role="alert"></small>
+            </div>
+            <div class="auth-fg">
+              <div class="auth-in no-ico">
+                <input id="addrCity" name="city" type="text" placeholder="City" aria-label="City" required>
+              </div>
+              <small class="auth-err" role="alert"></small>
+            </div>
+          </div>
+          <div class="auth-fg">
+            <div class="auth-in no-ico">
+              <input id="addrLandmark" name="landmark" type="text" placeholder="Landmark (optional)" aria-label="Landmark">
+            </div>
+          </div>
+          <div class="prof-actions">
+            <button type="button" id="cancelAddrBtn" class="prof-btn-ghost">Cancel</button>
+            <button type="submit" id="addrSaveBtn" class="auth-submit">Save Address</button>
+          </div>
+        </form>
+        <p class="auth-notice" id="addrNotice" role="status" hidden></p>
+      </div>
+
+      <div class="prof-actions prof-foot">
+        <button type="button" id="profOrdersBtn" class="prof-btn-ghost">My Orders</button>
+        <button type="button" id="logoutBtn" class="prof-btn-danger">Logout</button>
+      </div>
+    </div>
+  </section>
 </div>
 
-<script src="script.js?v=7"></script>
+<script src="firebase-config.js?v=2"></script>
+<script type="module" src="firebase-service.js?v=2"></script>
+<script src="script.js?v=9"></script>
 </body>
 </html>

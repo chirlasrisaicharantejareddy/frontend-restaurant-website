@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function validMobile(m) {
+      return m is string && (m == '' || m.matches('^[6-9][0-9]{9}$'));
+    }
+
+    function hasNoPrivilegeFields(data) {
+      return !data.keys().hasAny(['role', 'roles', 'isAdmin', 'admin', 'permissions', 'claims']);
+    }
+
+    function emailMatchesAuth(email) {
+      return email is string
+        && request.auth.token.email is string
+        && email.lower() == request.auth.token.email.lower();
+    }
+
+    // Customer profile and saved delivery addresses (private per Firebase UID)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && hasNoPrivilegeFields(request.resource.data)
+        && request.resource.data.keys().hasAll([
+          'uid', 'name', 'email', 'mobile', 'addresses', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'mobile', 'addresses', 'defaultAddressId', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && emailMatchesAuth(request.resource.data.email)
+        && validMobile(request.resource.data.mobile)
+        && request.resource.data.addresses is list
+        && request.resource.data.addresses.size() <= 10
+        && (!('defaultAddressId' in request.resource.data) || request.resource.data.defaultAddressId is string)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Sensitive account operations (editing profile / saving addresses) require verified email
+      allow update: if isOwner(uid)
+        && isVerified()
+        && hasNoPrivilegeFields(request.resource.data)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'mobile', 'addresses', 'defaultAddressId', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && validMobile(request.resource.data.mobile)
+        && request.resource.data.addresses is list
+        && request.resource.data.addresses.size() <= 10
+        && (!('defaultAddressId' in request.resource.data) || request.resource.data.defaultAddressId is string);
+
+      allow delete: if false;
+    }
+
+    // Customer orders (strictly owned by UID; clients cannot alter status or verified payment flags)
+    match /orders/{orderId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && hasNoPrivilegeFields(request.resource.data)
+        && request.resource.data.keys().hasAll([
+          'id', 'uid', 'customerEmail', 'ts', 'token', 'type', 'name', 'mobile',
+          'items', 'sub', 'discount', 'tax', 'fee', 'total',
+          'pay', 'payStatus', 'paymentVerified', 'status', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'uid', 'customerEmail', 'ts', 'token', 'type', 'name', 'mobile',
+          'table', 'guests', 'pickup', 'house', 'street', 'area', 'city', 'pin', 'landmark',
+          'items', 'sub', 'discount', 'coupon', 'tax', 'fee', 'total',
+          'pay', 'payStatus', 'paymentVerified', 'paymentId', 'gatewayOrderId', 'status', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.id == orderId
+        && emailMatchesAuth(request.resource.data.customerEmail)
+        && request.resource.data.type in ['dinein', 'takeaway', 'delivery']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.mobile is string
+        && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 40
+        && request.resource.data.sub is number && request.resource.data.sub >= 0
+        && request.resource.data.discount is number && request.resource.data.discount >= 0
+        && request.resource.data.tax is number && request.resource.data.tax >= 0
+        && request.resource.data.fee is number && request.resource.data.fee >= 0
+        && request.resource.data.total is number
+        && request.resource.data.total > 0
+        && request.resource.data.total == request.resource.data.sub - request.resource.data.discount + request.resource.data.tax + request.resource.data.fee
+        && request.resource.data.pay in ['upi', 'gpay', 'phonepe', 'card', 'cod', 'restaurant']
+        && request.resource.data.status == 'Order Placed'
+        && request.resource.data.paymentVerified == false
+        && request.resource.data.payStatus in [
+          'Pending: pay cash on delivery',
+          'Pending: pay at the restaurant',
+          'Paid (demo: no money charged)'
+        ]
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
