@@ -24,6 +24,7 @@ import {
   query,
   where,
   getDocs,
+  onSnapshot,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
@@ -346,6 +347,54 @@ const api = {
     };
     await setDoc(doc(db, 'orders', order.id), cleanOrder);
     return { ...cleanOrder, createdAt: Date.now() };
+  },
+  subscribeMenu(onUpdate, onError) {
+    let unsub = () => {};
+    let cancelled = false;
+    readyPromise.then(ok => {
+      if (cancelled) return;
+      if (!ok || !db) {
+        if (onError) onError(new Error('Firebase Firestore is not configured.'));
+        return;
+      }
+      unsub = onSnapshot(
+        collection(db, 'menu'),
+        snap => {
+          const items = snap.docs.map(d => {
+            const data = d.data() || {};
+            const name = String(data.name || '').trim();
+            const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            const catKey = String(data.catKey || '').trim() || String(data.category || 'other').toLowerCase().replace(/[^a-z0-9]+/g, '');
+            return {
+              id: d.id,
+              legacyIndex: typeof data.legacyIndex === 'number' ? data.legacyIndex : null,
+              cat: catKey,
+              category: String(data.category || '').trim(),
+              name,
+              desc: String(data.description || data.desc || '').trim(),
+              price: Number(data.price) || 0,
+              veg: data.isVeg !== undefined ? Boolean(data.isVeg) : Boolean(data.veg),
+              available: data.available !== false,
+              icon: String(data.icon || '🍽️'),
+              img: String(data.imageUrl || data.img || (slug ? `assets/images/${slug}.jpg` : ''))
+            };
+          }).sort((a, b) => {
+            const ai = a.legacyIndex !== null ? a.legacyIndex : 9999;
+            const bi = b.legacyIndex !== null ? b.legacyIndex : 9999;
+            if (ai !== bi) return ai - bi;
+            return a.name.localeCompare(b.name);
+          });
+          if (onUpdate) onUpdate(items);
+        },
+        err => {
+          if (onError) onError(err);
+        }
+      );
+    });
+    return () => {
+      cancelled = true;
+      try { unsub(); } catch {}
+    };
   }
 };
 

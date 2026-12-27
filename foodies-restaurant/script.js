@@ -1,68 +1,10 @@
 'use strict';
-/* ---------- Data (prices are sample values; edit freely) ---------- */
-const CATS = { all:'All', veg:'Veg Meals', nonveg:'Non-Veg Meals', starters:'Starters', kebabs:'Special Kebabs', curries:'Curries', biryani:'Special Biryani', family:'Family Packs', icecream:'Ice Creams', drinks:'Cool Drinks' };
-// [category, name, description, price ₹, veg?, emoji]
-const RAW = [
- ['veg','South Indian Veg Meals','Rice, sambar, rasam, curries, poriyal, curd and papad',160,1,'🍛'],
- ['veg','North Indian Thali','Dal, paneer, roti, jeera rice, raita and sweet',220,1,'🍽️'],
- ['veg','Paneer Butter Masala','Soft paneer in a rich, creamy tomato gravy',210,1,'🧈'],
- ['veg','Veg Biryani','Basmati rice layered with vegetables and whole spices',180,1,'🍚'],
- ['veg','Veg Fried Rice','Wok-tossed rice with crunchy vegetables',150,1,'🥡'],
- ['veg','Chapati with Curry','Two soft chapatis with a seasonal vegetable curry',130,1,'🫓'],
- ['nonveg','Chicken Biryani','Dum-cooked basmati rice with spiced chicken',240,0,'🍗'],
- ['nonveg','Mutton Biryani','Tender mutton slow-cooked with fragrant rice',320,0,'🍖'],
- ['nonveg','Chicken Meals','Rice, chicken curry, fry, sides and curd',230,0,'🍛'],
- ['nonveg','Fish Meals','Rice with fish curry, fish fry and sides',260,0,'🐟'],
- ['nonveg','Chicken Curry','Home-style chicken curry in a spicy masala',200,0,'🍲'],
- ['nonveg','Egg Biryani','Aromatic biryani topped with masala eggs',190,0,'🥚'],
- ['starters','Chicken 65','Crispy, spicy fried chicken with curry leaves',220,0,'🍗'],
- ['starters','Chicken Lollipop','Frenched wings in a tangy red coating',240,0,'🍢'],
- ['starters','Paneer Tikka','Marinated paneer grilled in a tandoor',210,1,'🧀'],
- ['starters','Gobi Manchurian','Crisp cauliflower in a sweet-spicy sauce',170,1,'🥦'],
- ['starters','Chilli Chicken','Chicken tossed with peppers, onion and chilli',230,0,'🌶️'],
- ['starters','Crispy Corn','Golden fried sweet corn with pepper and spice',150,1,'🌽'],
- ['icecream','Vanilla','Classic creamy vanilla scoop',60,1,'🍦'],
- ['icecream','Chocolate','Rich dark chocolate ice cream',70,1,'🍫'],
- ['icecream','Strawberry','Fresh strawberry swirl',70,1,'🍓'],
- ['icecream','Butterscotch','Caramel butterscotch with crunchy bits',75,1,'🍨'],
- ['icecream','Black Currant','Tangy black currant with fruit pieces',75,1,'🫐'],
- ['drinks','Coca-Cola','Chilled 300 ml bottle',40,1,'🥤'],
- ['drinks','Sprite','Chilled 300 ml bottle',40,1,'🥤'],
- ['drinks','Thums Up','Chilled 300 ml bottle',40,1,'🥤'],
- ['drinks','Fresh Lime Soda','Sweet or salted, freshly made',60,1,'🍋'],
- ['drinks','Mango Juice','Thick, chilled mango juice',70,1,'🥭'],
- ['drinks','Cold Coffee','Blended coffee with milk and ice',90,1,'☕'],
- // New dishes (appended so existing item numbers, carts and saved orders stay valid)
- ['starters','Chilli Paneer','Paneer cubes tossed in a fiery chilli-garlic sauce with peppers',229,1,'🌶️'],
- ['starters','Baby Corn Manchurian','Crunchy baby corn in a tangy, spicy Manchurian glaze',199,1,'🌽'],
- ['starters','Paneer 65','Crisp-fried paneer in a spicy South Indian masala',229,1,'🧀'],
- ['starters','Hara Bhara Kebab','Spinach and green pea patties, pan-seared with mint chutney',249,1,'🥬'],
- ['starters','Golden Fried Prawns','Juicy prawns in a crisp golden, spiced coating',349,0,'🍤'],
- ['starters','Apollo Fish','Boneless fish bites in a fiery chilli and curry-leaf masala',329,0,'🐟'],
- ['starters','Pepper Chicken','Chicken stir-fried with crushed black pepper and curry leaves',279,0,'🍗'],
- ['starters','Chicken Manchurian','Chicken balls in a tangy, spicy Indo-Chinese sauce',269,0,'🍗'],
- ['kebabs','Chicken Reshmi Kebab','Silky chicken kebabs in a creamy cashew and cream marinade',299,0,'🍢'],
- ['kebabs','Chicken Kalmi Kebab','Smoky tandoori chicken drumsticks marinated in spiced yogurt',329,0,'🍗'],
- ['kebabs','Mutton Seekh Kebab','Minced mutton with herbs and spices, grilled on skewers',369,0,'🍢'],
- ['kebabs','Chicken Garlic Kebab','Tender chicken tikka with roasted garlic and fresh herbs',299,0,'🧄'],
- ['curries','Palak Paneer','Soft paneer in a smooth, velvety spinach gravy',229,1,'🥬'],
- ['curries','Malai Kofta','Creamy paneer dumplings in a rich, mildly sweet gravy',249,1,'🍲'],
- ['curries','Dal Makhani','Black lentils slow-simmered overnight with butter and cream',189,1,'🫕'],
- ['curries','Boneless Butter Chicken','Tender boneless chicken in a silky tomato-butter gravy',329,0,'🧈'],
- ['biryani','Special Chicken Biryani','Our signature dum biryani with a juicy chicken leg piece',349,0,'🍗'],
- ['biryani','Special Mutton Biryani','Slow-cooked mutton on saffron rice with a tender bone-in piece',399,0,'🍖'],
- ['family','Chicken Biryani Family Pack','Generous dum chicken biryani, perfect for sharing with the family',699,0,'🍚'],
- ['family','Mutton Biryani Family Pack','Royal mutton biryani in a big sharing pack for the whole family',799,0,'🍖']
-];
-/* Optional: paste a photo link for any dish, using the dish name in lowercase with hyphens.
-   Example: 'vanilla': 'https://your-photo-link.jpg'. Dishes not listed use assets/images/<name>.jpg */
-const IMAGE_URLS = {
-  // 'veg-biryani': '',
-  // 'vanilla': '',
-};
-const photo = slug => IMAGE_URLS[slug] || (window.IMG_DATA && window.IMG_DATA[slug]) || 'assets/images/' + slug + '.jpg';
-const ITEMS = RAW.map((a,i)=>({ id:i, cat:a[0], name:a[1], desc:a[2], price:a[3], veg:a[4], icon:a[5],
-  img:photo(a[1].toLowerCase().replace(/[^a-z0-9]+/g,'-')) }));
+/* ---------- Menu Data (single source of truth: Cloud Firestore `menu` collection) ---------- */
+const BASE_CATS = { all:'All', veg:'Veg Meals', nonveg:'Non-Veg Meals', starters:'Starters', kebabs:'Special Kebabs', curries:'Curries', biryani:'Special Biryani', family:'Family Packs', icecream:'Ice Creams', drinks:'Cool Drinks' };
+let CATS = { ...BASE_CATS };
+let ITEMS = [];
+let menuLoaded = false, menuError = '';
+const itemById = id => ITEMS.find(i => String(i.id) === String(id)) || ITEMS.find(i => i.legacyIndex !== null && String(i.legacyIndex) === String(id));
 const POPULAR = ['Chicken Biryani','Paneer Butter Masala','Chicken 65','Mutton Biryani','Paneer Tikka','Butterscotch'];
 const VIEWS = ['home','menu','about','contact','orders','cart','details','summary','payment','confirm'];
 
@@ -109,7 +51,8 @@ function toast(msg){
   const t=$('#toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
 }
-const lines = ()=>Object.entries(cart).map(([id,qty])=>({item:ITEMS[id],qty})).filter(l=>l.item&&l.qty>0);
+const lines = ()=>Object.entries(cart).map(([id,qty])=>({item:itemById(id),qty})).filter(l=>l.item&&l.item.available!==false&&l.qty>0);
+const unavailableLines = ()=>Object.entries(cart).map(([id,qty])=>({id,item:itemById(id),qty})).filter(l=>l.item&&l.item.available===false&&l.qty>0);
 const count = ()=>lines().reduce((s,l)=>s+l.qty,0);
 const subtotal = ()=>lines().reduce((s,l)=>s+l.qty*l.item.price,0);
 function discountOf(sub){
@@ -132,28 +75,42 @@ const rows = (c,feeText,label)=>`<div class="pr"><span>Item subtotal</span><span
 
 /* ---------- Menu ---------- */
 function actHTML(id){
-  const q=cart[id];
-  return q?`<div class="qty"><button type="button" data-cq="-1" data-id="${id}" aria-label="Decrease quantity">−</button><output>${q}</output><button type="button" data-cq="1" data-id="${id}" aria-label="Increase quantity">+</button></div><button type="button" class="rmbtn" data-rm="${id}" aria-label="Remove ${esc(ITEMS[id].name)} from cart">Remove from cart</button>`
-          :`<button class="btn" data-add="${id}">Add to cart</button>`;
+  const it=itemById(id);
+  if(!it||it.available===false) return `<button type="button" class="btn unavail" disabled>Unavailable</button>`;
+  const q=cart[it.id]||0;
+  return q?`<div class="qty"><button type="button" data-cq="-1" data-id="${esc(it.id)}" aria-label="Decrease quantity">−</button><output>${q}</output><button type="button" data-cq="1" data-id="${esc(it.id)}" aria-label="Increase quantity">+</button></div><button type="button" class="rmbtn" data-rm="${esc(it.id)}" aria-label="Remove ${esc(it.name)} from cart">Remove from cart</button>`
+          :`<button class="btn" data-add="${esc(it.id)}">Add to cart</button>`;
 }
 function syncCards(){ $$('.act').forEach(a=>{ a.innerHTML=actHTML(a.dataset.id); }); }
 function cardHTML(it){
-  return `<article class="card"><div class="thumb"><span class="ico" aria-hidden="true">${it.icon}</span>
-  <img src="${it.img}" alt="${esc(it.name)}" loading="lazy" onerror="this.remove()">
-  <i class="dot ${it.veg?'veg':'nv'}" title="${it.veg?'Vegetarian':'Non-vegetarian'}"></i></div>
+  return `<article class="card${it.available===false?' is-unavail':''}"><div class="thumb"><span class="ico" aria-hidden="true">${it.icon}</span>
+  <img src="${esc(it.img)}" alt="${esc(it.name)}" loading="lazy" onerror="this.remove()">
+  <i class="dot ${it.veg?'veg':'nv'}" title="${it.veg?'Vegetarian':'Non-vegetarian'}"></i>${it.available===false?'<span class="unavail-tag">Unavailable</span>':''}</div>
   <div class="cbody"><h3>${esc(it.name)}</h3><p>${esc(it.desc)}</p>
-  <div class="row"><b>${money(it.price)}</b></div><div class="act" data-id="${it.id}"></div></div></article>`;
+  <div class="row"><b>${money(it.price)}</b></div><div class="act" data-id="${esc(it.id)}"></div></div></article>`;
 }
 function renderMenu(){
+  if(!menuLoaded&&!ITEMS.length){
+    $('#menuGrid').innerHTML=menuError?`<p class="empty">${esc(menuError)}</p>`:'<p class="empty">Loading live menu…</p>';
+    $('#noMatch').hidden=true;
+    $('#chips').innerHTML='';
+    return;
+  }
   const order=Object.keys(CATS);
-  const list = ITEMS.filter(i=>(cat==='all'||i.cat===cat)&&i.name.toLowerCase().includes(query.toLowerCase().trim())).sort((a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat)||a.id-b.id);
+  const list = ITEMS.filter(i=>(cat==='all'||i.cat===cat)&&i.name.toLowerCase().includes(query.toLowerCase().trim())).sort((a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat)||((a.legacyIndex??9999)-(b.legacyIndex??9999))||a.name.localeCompare(b.name));
   $('#menuGrid').innerHTML = list.map(cardHTML).join('');
   $('#noMatch').hidden = list.length>0;
-  $('#chips').innerHTML = Object.entries(CATS).map(([k,v])=>`<button class="${k===cat?'on':''}" data-cat="${k}">${v}</button>`).join('');
+  $('#chips').innerHTML = Object.entries(CATS).map(([k,v])=>`<button class="${k===cat?'on':''}" data-cat="${esc(k)}">${esc(v)}</button>`).join('');
   syncCards();
 }
 function renderPopular(){
-  $('#popular').innerHTML = POPULAR.map(n=>ITEMS.find(i=>i.name===n)).filter(Boolean).map(cardHTML).join('');
+  if(!menuLoaded&&!ITEMS.length){
+    $('#popular').innerHTML=menuError?`<p class="empty">${esc(menuError)}</p>`:'<p class="empty">Loading popular dishes…</p>';
+    return;
+  }
+  const picks=POPULAR.map(n=>ITEMS.find(i=>i.name===n)).filter(Boolean);
+  const list=picks.length?picks:ITEMS.slice(0,6);
+  $('#popular').innerHTML = list.map(cardHTML).join('');
   syncCards();
 }
 
@@ -179,13 +136,14 @@ function applyCoupon(){
   saveCart();
 }
 function renderCart(){
-  const ls=lines(), el=$('#cartBody');
-  if(!ls.length){ el.innerHTML='<p class="empty">Your cart is empty. Add a dish from the menu to begin.</p><div class="btns row"><button class="btn" data-go="menu">Continue Shopping</button></div>'; return; }
+  const ls=lines(), unavail=unavailableLines(), el=$('#cartBody');
+  const unavailBanner=unavail.length?`<p class="note">Some items in your cart are currently unavailable and were excluded: ${unavail.map(u=>`${esc(u.item.name)} <button type="button" class="lnk" data-rm="${esc(u.id)}">Remove</button>`).join(', ')}</p>`:'';
+  if(!ls.length){ el.innerHTML=unavailBanner+'<p class="empty">Your cart is empty. Add a dish from the menu to begin.</p><div class="btns row"><button class="btn" data-go="menu">Continue Shopping</button></div>'; return; }
   const c=calc('dinein');
-  el.innerHTML=`<div class="cols"><div>${ls.map(({item,qty})=>`<article class="citem">${mini(item)}
+  el.innerHTML=unavailBanner+`<div class="cols"><div>${ls.map(({item,qty})=>`<article class="citem">${mini(item)}
     <div class="cinfo"><h3>${esc(item.name)} ${vd(item)}</h3><small>${money(item.price)} each</small>
-    <div class="cact"><div class="qty"><button type="button" data-cq="-1" data-id="${item.id}" aria-label="Decrease ${esc(item.name)}">−</button><output>${qty}</output><button type="button" data-cq="1" data-id="${item.id}" aria-label="Increase ${esc(item.name)}">+</button></div><button class="lnk" data-rm="${item.id}">Remove</button></div>
-    <input class="inst" data-inst="${item.id}" maxlength="80" placeholder="Cooking instructions (e.g. less spicy)" aria-label="Cooking instructions for ${esc(item.name)}" value="${esc(inst[item.id]||'')}"></div>
+    <div class="cact"><div class="qty"><button type="button" data-cq="-1" data-id="${esc(item.id)}" aria-label="Decrease ${esc(item.name)}">−</button><output>${qty}</output><button type="button" data-cq="1" data-id="${esc(item.id)}" aria-label="Increase ${esc(item.name)}">+</button></div><button class="lnk" data-rm="${esc(item.id)}">Remove</button></div>
+    <input class="inst" data-inst="${esc(item.id)}" maxlength="80" placeholder="Cooking instructions (e.g. less spicy)" aria-label="Cooking instructions for ${esc(item.name)}" value="${esc(inst[item.id]||'')}"></div>
     <b>${money(qty*item.price)}</b></article>`).join('')}
     <button class="btn ghost dark" data-go="menu">Continue Shopping</button></div>
     <aside class="panel price"><h3>Price details</h3>${couponHTML(c)}${rows(c,'Added at checkout','Total (before delivery)')}
@@ -450,7 +408,7 @@ const sess={ get(){ try{ return JSON.parse(sessionStorage.getItem(BOT_KEY)); }ca
 const QUICK=['View Menu','Place an Order','Track My Order','Opening Hours','Contact Restaurant'];
 const FOLLOW=QUICK;
 const QUICK_SET=new Set(QUICK);
-const MENU_CATS=Object.keys(CATS).filter(k=>k!=='all'&&ITEMS.some(i=>i.cat===k));
+let MENU_CATS=Object.keys(CATS).filter(k=>k!=='all'&&ITEMS.some(i=>i.cat===k));
 const MENU_PROMPT='Here is our delicious menu! Please select your preferred food category.';
 const WELCOME="Hi! Welcome to Foodies Restaurant. I'm your Foodie Assistant. I can help you explore our menu, recommend delicious dishes, place orders and answer your questions. How can I help you today?";
 const FALLBACK="I'm sorry, I couldn't understand your question. I can help you with food recommendations, menu prices, ordering, restaurant timings and contact information.";
@@ -478,11 +436,21 @@ const norm=s=>String(s).toLowerCase()
   .replace(/non[\s-]*veg(etarian)?/g,' nonveg ').replace(/\bice[\s-]*creams?\b/g,' icecream ').replace(/\bdine[\s-]*in\b/g,' dinein ')
   .replace(/\btake[\s-]*(away|out)\b/g,' takeaway ').replace(/\b(cold|soft)[\s-]*drinks?\b/g,' drink ').replace(/\bhome[\s-]*delivery\b/g,' delivery ')
   .replace(/₹/g,' rs ').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
-const ITEM_TOK=ITEMS.map(i=>norm(i.name).split(' '));
-const ITEM_WORDS=new Set(ITEM_TOK.flat());
+let ITEM_TOK=ITEMS.map(i=>norm(i.name).split(' '));
+let ITEM_WORDS=new Set(ITEM_TOK.flat());
 const GENERIC=new Set(['veg','meals','up','fresh','cold','black','south','north','indian']);
-const VOCAB=[...new Set([...Object.keys(SYN),...Object.values(SYN),...KEYWORDS,...ITEM_WORDS])];
-const VOCAB_SET=new Set(VOCAB);
+let VOCAB=[...new Set([...Object.keys(SYN),...Object.values(SYN),...KEYWORDS,...ITEM_WORDS])];
+let VOCAB_SET=new Set(VOCAB);
+function rebuildMenuDerived(){
+  const nextCats={ ...BASE_CATS };
+  ITEMS.forEach(i=>{ if(i.cat&&!nextCats[i.cat]) nextCats[i.cat]=i.category||i.cat; });
+  CATS=nextCats;
+  MENU_CATS=Object.keys(CATS).filter(k=>k!=='all'&&ITEMS.some(i=>i.cat===k));
+  ITEM_TOK=ITEMS.map(i=>norm(i.name).split(' '));
+  ITEM_WORDS=new Set(ITEM_TOK.flat());
+  VOCAB=[...new Set([...Object.keys(SYN),...Object.values(SYN),...KEYWORDS,...ITEM_WORDS])];
+  VOCAB_SET=new Set(VOCAB);
+}
 const lev=(a,b)=>{ let p=Array.from({length:b.length+1},(_,j)=>j); for(let i=1;i<=a.length;i++){ const c=[i]; for(let j=1;j<=b.length;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[b.length]; };
 function fixTok(w){   // corrects common spelling mistakes against known menu and chatbot words
   if(w.length<4||/\d/.test(w)||STOP.has(w)||VOCAB_SET.has(w)) return w;
@@ -541,7 +509,14 @@ function answer(raw){
     return R(`I found **${pool.length}** dish${pool.length>1?'es':''} at ${money(mb)} or less${diet?` (${diet==='veg'?'vegetarian':'non-vegetarian'})`:''}${pool.length>8?'. Here are the first 8':''}:`,{items:pool.slice(0,8),go:[G.cart]});
   }
   let exact=ITEMS.filter((it,k)=>ITEM_TOK[k].every(t=>Wset.has(t)));
-  exact=exact.filter(a=>!exact.some(b=>b!==a&&ITEM_TOK[a.id].every(t=>ITEM_TOK[b.id].includes(t))&&ITEM_TOK[b.id].length>ITEM_TOK[a.id].length));
+  exact=exact.filter(a=>{
+    const ai=ITEMS.indexOf(a);
+    return !exact.some(b=>{
+      if(b===a) return false;
+      const bi=ITEMS.indexOf(b);
+      return ITEM_TOK[ai].every(t=>ITEM_TOK[bi].includes(t))&&ITEM_TOK[bi].length>ITEM_TOK[ai].length;
+    });
+  });
   if(exact.length){
     const t=exact.length===1?`**${exact[0].name}** costs **${money(exact[0].price)}**. ${exact[0].desc}.`:`Here are the matching dishes and prices:\n${exact.map(lineOf).join('\n')}`;
     return R(t+'\nTap Add to Cart to add it to your cart.',{items:exact.slice(0,6),go:[G.cart]});
@@ -598,7 +573,7 @@ const botCard=it=>`<div class="bcard">${mini(it)}<div class="bi"><b>${esc(it.nam
 function botMsgHTML(m,showChips){
   const time=new Date(m.ts).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
   let h=`<div class="m ${m.from}"><div class="bub">${botFmt(m.text)}</div>`;
-  if(m.items&&m.items.length) h+=`<div class="bcards">${m.items.map(id=>ITEMS[id]?botCard(ITEMS[id]):'').join('')}</div>`;
+  if(m.items&&m.items.length) h+=`<div class="bcards">${m.items.map(id=>{ const it=itemById(id); return it?botCard(it):''; }).join('')}</div>`;
   if(m.cats&&m.cats.length) h+=`<div class="chips2">${m.cats.map(k=>CATS[k]?`<button type="button" class="chip bcat" data-botcat="${esc(k)}">${esc(CATS[k])}</button>`:'').join('')}</div>`;
   if((m.go&&m.go.length)||m.continueShop||m.backToCats){
     h+='<div class="chips2">';
@@ -1136,8 +1111,13 @@ function authInit(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,a'); if(!t) return;
   const d=t.dataset;
-  if(d.add){ cart[d.add]=(cart[d.add]||0)+1; saveCart(); toast(`${ITEMS[d.add].name} added to cart`); if(t.closest('#botWin')&&ITEMS[d.add]) botAddedToCart(ITEMS[d.add]); }
-  else if(d.cq) changeQty(+d.id,+d.cq);
+  if(d.add){
+    const it=itemById(d.add);
+    if(!it||it.available===false){ toast('This item is currently unavailable'); return; }
+    cart[it.id]=(cart[it.id]||0)+1; saveCart(); toast(`${it.name} added to cart`);
+    if(t.closest('#botWin')) botAddedToCart(it);
+  }
+  else if(d.cq) changeQty(d.id,+d.cq);
   else if(d.rm){ delete cart[d.rm]; delete inst[d.rm]; saveCart(); toast('Item removed'); }
   else if(d.cat){ cat=d.cat; renderMenu(); }
   else if(d.go) location.hash='#'+d.go;
@@ -1172,8 +1152,50 @@ $('#contactForm').addEventListener('submit',e=>{ e.preventDefault(); submitConta
 window.addEventListener('hashchange',route);
 window.addEventListener('load',()=>setTimeout(()=>$('#loader').classList.add('done'),600));
 
+function applyMenuItems(items){
+  ITEMS=Array.isArray(items)?items:[];
+  menuLoaded=true;
+  menuError='';
+  // Migrate any legacy numeric cart/instruction keys to Firestore document IDs
+  let migrated=false;
+  Object.keys(cart).forEach(k=>{
+    const it=itemById(k);
+    if(it&&String(it.id)!==String(k)){
+      cart[it.id]=(cart[it.id]||0)+cart[k];
+      delete cart[k];
+      if(inst[k]!==undefined&&inst[it.id]===undefined){ inst[it.id]=inst[k]; delete inst[k]; }
+      migrated=true;
+    }
+  });
+  if(migrated){ store.set('fd_cart',cart); store.set('fd_inst',inst); }
+  rebuildMenuDerived();
+  renderPopular();
+  if(view==='menu') renderMenu();
+  refresh();
+  if(view==='summary') renderSummary();
+  if(view==='payment') renderPayment();
+  if($('#botWin')&&!$('#botWin').hidden) botRender();
+}
+
+function initMenuSync(){
+  const start=()=>{
+    if(!window.FoodiesFirebase||!window.FoodiesFirebase.subscribeMenu) return;
+    window.FoodiesFirebase.subscribeMenu(
+      items=>applyMenuItems(items),
+      err=>{
+        menuError='Unable to load live menu from Firestore. Please check your connection.';
+        if(!ITEMS.length){ renderPopular(); if(view==='menu') renderMenu(); }
+        console.error('Firestore menu sync error:',err);
+      }
+    );
+  };
+  if(window.FoodiesFirebase) start();
+  else window.addEventListener('fd:fb-ready',start,{once:true});
+}
+
 $('#yr').textContent=new Date().getFullYear();
 renderPopular(); route(); refresh();
+initMenuSync();
 botInit();
 authInit();
 initGateway();

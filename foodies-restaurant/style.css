@@ -57,6 +57,9 @@ nav a:hover,nav a.on{background:var(--brown);color:var(--gold)}
 .qty button{width:32px;height:32px;border:0;background:none;font-size:1.2rem;cursor:pointer;color:var(--brown)}
 .qty output{min-width:1.8rem;text-align:center;font-weight:700}
 .card .btn{width:100%;text-align:center}
+.card.is-unavail .thumb img{filter:grayscale(.65);opacity:.72}
+.unavail-tag{position:absolute;top:.6rem;right:.6rem;z-index:2;background:rgba(18,11,8,.86);color:#ffd266;border:1px solid var(--gold);border-radius:99px;padding:.12rem .6rem;font-size:.75rem;font-weight:700}
+.btn.unavail,.btn.unavail:hover{background:#d8cfc2;border-color:#d8cfc2;color:#5b4538;cursor:not-allowed;transform:none}
 .act .qty{display:flex;justify-content:space-between;background:var(--orange);border-color:var(--orange)}
 .act .qty button{color:var(--black);font-weight:800;width:44px;height:38px}
 .act .qty output{font-weight:800}

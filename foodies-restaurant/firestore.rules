@@ -27,6 +27,12 @@ service cloud.firestore {
         && email.lower() == request.auth.token.email.lower();
     }
 
+    // Public menu catalog (read-only for customers; managed by admins)
+    match /menu/{itemId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Customer profile and saved delivery addresses (private per Firebase UID)
     match /users/{uid} {
       allow read: if isOwner(uid);
