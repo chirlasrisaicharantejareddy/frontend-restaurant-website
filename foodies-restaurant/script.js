@@ -221,33 +221,6 @@ function updateFields() {
   renderSavedAddresses();
   $$('#detailsForm .err').forEach(e => e.textContent = ''); $$('#detailsForm .bad').forEach(i => i.classList.remove('bad'));
 }
-function updateTimeSelectDisabled(hrId, mnId, apId) {
-  const hr = $('#' + hrId), mn = $('#' + mnId), ap = $('#' + apId);
-  if (!hr || !mn || !ap) return;
-  const now = nowIstHHMM(), [nowH, nowM] = now.split(':').map(Number);
-  const selAp = ap.value || 'PM';
-  // Disable AM if current IST is already >= 12:00 PM
-  const amOpt = [...ap.options].find(o => o.value === 'AM');
-  if (amOpt) amOpt.disabled = nowH >= 12;
-  // Disable hours outside 11:00-23:00 or in the past
-  [...hr.options].forEach(o => {
-    if (!o.value) return;
-    let h24 = Number(o.value) % 12;
-    if (selAp === 'PM') h24 += 12;
-    const outOfHours = h24 < 11 || h24 > 23;
-    const pastHour = h24 < nowH || (h24 === nowH && nowM >= 59);
-    o.disabled = outOfHours || pastHour;
-  });
-  // Disable minutes in the past for current hour, or > 00 for 11 PM (23:00)
-  const selH24 = hr.value ? ((Number(hr.value) % 12) + (selAp === 'PM' ? 12 : 0)) : -1;
-  [...mn.options].forEach(o => {
-    if (!o.value) return;
-    const mVal = Number(o.value);
-    const pastMin = selH24 === nowH && mVal < nowM;
-    const pastClose = selH24 === 23 && mVal > 0;
-    o.disabled = pastMin || pastClose;
-  });
-}
 function syncTimeSelects(v, hrId, mnId, apId) {
   const hr = $('#' + hrId), mn = $('#' + mnId), ap = $('#' + apId);
   if (!hr || !mn || !ap) return;
@@ -257,19 +230,17 @@ function syncTimeSelects(v, hrId, mnId, apId) {
       return `<option value="${s}">${s}</option>`;
     }).join('');
   }
-  if (!v || !/^\d{2}:\d{2}$/.test(v)) { hr.value = ''; mn.value = ''; ap.value = 'PM'; updateTimeSelectDisabled(hrId, mnId, apId); return; }
+  if (!v || !/^\d{2}:\d{2}$/.test(v)) { hr.value = ''; mn.value = ''; ap.value = 'PM'; return; }
   const [h, m] = v.split(':').map(Number);
   hr.value = String((h % 12) || 12).padStart(2, '0');
   mn.value = String(m).padStart(2, '0');
   ap.value = h < 12 ? 'AM' : 'PM';
-  updateTimeSelectDisabled(hrId, mnId, apId);
 }
 function readTimeSelects(hrId, mnId, apId, fieldName) {
   const hr = $('#' + hrId)?.value, mn = $('#' + mnId)?.value, ap = $('#' + apId)?.value;
   const hidden = $(`#detailsForm input[name=${fieldName}]`);
   if (!hidden) return;
-  updateTimeSelectDisabled(hrId, mnId, apId);
-  if (!hr || !mn) { hidden.value = ''; return; }
+  if (!hr || !mn || !ap) { hidden.value = ''; return; }
   let h = Number(hr) % 12;
   if (ap === 'PM') h += 12;
   hidden.value = String(h).padStart(2, '0') + ':' + mn;
@@ -1363,12 +1334,12 @@ document.addEventListener('change', e => {
   if (e.target.closest('#pickupTime12')) {
     readTimeSelects('pickupHr', 'pickupMin', 'pickupAmp', 'pickup');
     draft = readForm(); saveDraft();
-    setErr($('#detailsForm input[name=pickup]'), validateTimeField(draft.pickup, 'preferred pickup time'));
+    setErr($('#detailsForm input[name=pickup]'), draft.pickup ? validateTimeField(draft.pickup, 'preferred pickup time') : '');
   }
   if (e.target.closest('#arrivalTime12')) {
     readTimeSelects('arrivalHr', 'arrivalMin', 'arrivalAmp', 'arrivalTime');
     draft = readForm(); saveDraft();
-    setErr($('#detailsForm input[name=arrivalTime]'), validateTimeField(draft.arrivalTime, 'preferred arrival time'));
+    setErr($('#detailsForm input[name=arrivalTime]'), draft.arrivalTime ? validateTimeField(draft.arrivalTime, 'preferred arrival time') : '');
   }
   if (e.target.name === 'pay') { draft.pay = e.target.value; saveDraft(); if (!placing && !paid) payBtn(btnLabel(draft.type, draft.pay), false); }
   if (e.target.name === 'type' && e.target.closest('#detailsForm')) { draft = readForm(); saveDraft(); updateFields(); }
