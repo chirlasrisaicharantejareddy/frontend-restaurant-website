@@ -920,13 +920,15 @@ function authInit() {
   function renderAddressList() {
     const box = $('#addrList'); if (!box) return;
     const list = (userProfile && Array.isArray(userProfile.addresses)) ? userProfile.addresses : [];
+    const defId = (userProfile && userProfile.defaultAddressId) || '';
     if (!list.length) {
       box.innerHTML = '<p class="addr-empty">No saved delivery addresses yet.</p>';
       return;
     }
-    box.innerHTML = list.map(a => {
+    box.innerHTML = list.map((a, idx) => {
       const full = [a.house, a.street, a.area, a.city, a.pin].filter(Boolean).join(', ') + (a.landmark ? ' (near ' + a.landmark + ')' : '');
-      return `<div class="addr-item"><div><b>${esc(a.label || 'Address')}</b><small>${esc(full)}</small></div><button type="button" class="addr-del" data-del-addr="${esc(a.id)}">Remove</button></div>`;
+      const isDef = defId ? (a.id === defId) : idx === 0;
+      return `<div class="addr-item"><div><b>${esc(a.house || a.label || 'Address')}${isDef ? ' <span class="prof-badge ok">Default</span>' : ''}</b><small>${esc(full)}</small></div><div class="addr-acts">${isDef ? '' : `<button type="button" class="auth-link" data-def-addr="${esc(a.id)}">Set Default</button>`}<button type="button" class="auth-link" data-edit-addr="${esc(a.id)}">Edit</button><button type="button" class="addr-del" data-del-addr="${esc(a.id)}">Delete</button></div></div>`;
     }).join('');
   }
 
@@ -1213,38 +1215,43 @@ function authInit() {
 
   $('#toggleAddrBtn').addEventListener('click', () => {
     const af = $('#addrForm');
+    af.reset(); clearModal(af);
+    if (af.editId) af.editId.value = '';
     af.hidden = !af.hidden;
-    if (!af.hidden) $('#addrLabel').focus();
+    if (!af.hidden) $('#addrHouse').focus();
   });
   $('#cancelAddrBtn').addEventListener('click', () => {
-    const af = $('#addrForm'); af.reset(); clearModal(af); af.hidden = true;
+    const af = $('#addrForm'); af.reset(); clearModal(af);
+    if (af.editId) af.editId.value = '';
+    af.hidden = true;
   });
 
   $('#addrForm').addEventListener('submit', async e => {
     e.preventDefault();
     if (busy || !authUser) return;
-    const f = e.target, label = f.label.value.trim(), house = f.house.value.trim(), street = f.street.value.trim(), area = f.area.value.trim(), city = f.city.value.trim(), pin = f.pin.value.trim(), landmark = f.landmark.value.trim();
+    const f = e.target, editId = (f.editId && f.editId.value) || '';
+    const house = f.house.value.trim(), street = f.street.value.trim(), city = f.city.value.trim(), pin = f.pin.value.trim();
     let ok = true;
-    if (!label) { setAErr(f.label, 'Enter a label (e.g. Home).'); ok = false; } else setAErr(f.label, '');
-    if (!house) { setAErr(f.house, 'Enter house or flat number.'); ok = false; } else setAErr(f.house, '');
-    if (street.length < 3) { setAErr(f.street, 'Enter your street.'); ok = false; } else setAErr(f.street, '');
-    if (area.length < 2) { setAErr(f.area, 'Enter your area.'); ok = false; } else setAErr(f.area, '');
-    if (city.length < 2) { setAErr(f.city, 'Enter your city.'); ok = false; } else setAErr(f.city, '');
-    if (!/^[1-9]\d{5}$/.test(pin)) { setAErr(f.pin, 'Enter 6-digit PIN code.'); ok = false; } else setAErr(f.pin, '');
+    if (!house) { setAErr(f.house, 'Enter house / flat number.'); ok = false; } else setAErr(f.house, '');
+    if (street.length < 3) { setAErr(f.street, 'Enter street / area / village.'); ok = false; } else setAErr(f.street, '');
+    if (city.length < 2) { setAErr(f.city, 'Enter city / town.'); ok = false; } else setAErr(f.city, '');
+    if (!/^\d{6}$/.test(pin)) { setAErr(f.pin, 'Enter a valid 6-digit PIN code.'); ok = false; } else setAErr(f.pin, '');
     if (!ok) return;
     const svc = fb(); if (!svc) return;
     const existing = (userProfile && Array.isArray(userProfile.addresses)) ? userProfile.addresses : [];
-    if (existing.length >= 10) { showNotice('addrNotice', 'You can save up to 10 delivery addresses.', 'err'); return; }
-    const next = [...existing, { id: uid(), label, house, street, area, city, pin, landmark }];
+    if (!editId && existing.length >= 10) { showNotice('addrNotice', 'You can save up to 10 delivery addresses.', 'err'); return; }
+    const entry = { id: editId || uid(), house, street, city, pin };
+    const next = editId ? existing.map(a => a.id === editId ? entry : a) : [...existing, entry];
+    const defId = (userProfile && userProfile.defaultAddressId) || entry.id;
     const btn = $('#addrSaveBtn');
     setBusy(btn, true, 'Saving…', 'Save Address');
     try {
-      const saved = await svc.saveAddresses(authUser.uid, next);
-      userProfile = { ...userProfile, addresses: saved };
-      f.reset(); f.hidden = true;
+      const saved = await svc.saveAddresses(authUser.uid, next, defId);
+      userProfile = { ...userProfile, addresses: saved, defaultAddressId: defId };
+      f.reset(); if (f.editId) f.editId.value = ''; f.hidden = true;
       renderAddressList();
       renderSavedAddresses();
-      showNotice('addrNotice', 'Delivery address saved.', 'ok');
+      showNotice('addrNotice', editId ? 'Delivery address updated.' : 'Delivery address saved.', 'ok');
     } catch (err) {
       showNotice('addrNotice', svc.friendlyError(err).msg, 'err');
     } finally {
@@ -1253,14 +1260,46 @@ function authInit() {
   });
 
   $('#addrList').addEventListener('click', async e => {
-    const del = e.target.closest('[data-del-addr]');
-    if (!del || !authUser) return;
+    if (!authUser) return;
     const svc = fb(); if (!svc) return;
     const existing = (userProfile && Array.isArray(userProfile.addresses)) ? userProfile.addresses : [];
+    const editBtn = e.target.closest('[data-edit-addr]');
+    if (editBtn) {
+      const a = existing.find(x => x.id === editBtn.dataset.editAddr);
+      if (!a) return;
+      const af = $('#addrForm');
+      clearModal(af);
+      af.editId.value = a.id;
+      af.house.value = a.house || '';
+      af.street.value = [a.street, a.area].filter(Boolean).join(', ');
+      af.city.value = a.city || '';
+      af.pin.value = a.pin || '';
+      af.hidden = false;
+      $('#addrHouse').focus();
+      return;
+    }
+    const defBtn = e.target.closest('[data-def-addr]');
+    if (defBtn) {
+      const newDef = defBtn.dataset.defAddr;
+      try {
+        await svc.saveAddresses(authUser.uid, existing, newDef);
+        userProfile = { ...userProfile, defaultAddressId: newDef };
+        renderAddressList();
+        renderSavedAddresses();
+        showNotice('addrNotice', 'Default delivery address updated.', 'ok');
+      } catch (err) {
+        showNotice('addrNotice', svc.friendlyError(err).msg, 'err');
+      }
+      return;
+    }
+    const del = e.target.closest('[data-del-addr]');
+    if (!del) return;
     const next = existing.filter(a => a.id !== del.dataset.delAddr);
+    const curDef = (userProfile && userProfile.defaultAddressId) || '';
+    const nextDef = curDef === del.dataset.delAddr ? (next[0] ? next[0].id : '') : curDef;
     try {
-      const saved = await svc.saveAddresses(authUser.uid, next);
-      userProfile = { ...userProfile, addresses: saved };
+      const saved = await svc.saveAddresses(authUser.uid, next, nextDef);
+      userProfile = { ...userProfile, addresses: saved, defaultAddressId: nextDef };
       renderAddressList();
       renderSavedAddresses();
       showNotice('addrNotice', 'Address removed.', 'ok');
