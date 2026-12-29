@@ -1,408 +1,614 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Foodies Restaurant – Good Food, Great Taste, Happy Moments!</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foodies Restaurant – Good Food, Great Taste, Happy Moments!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Mukta:wght@400;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
+
 <body>
-<div id="loader" aria-hidden="true"><span>🍛</span><p>Heating the tawa…</p></div>
-
-<header class="top">
-  <a class="logo" href="#home" aria-label="Foodie's Restaurant, go to homepage"><img src="assets/images/foodies-logo.png" alt="Foodie's Restaurant, Indian Multi-Cuisine" width="1536" height="1024"></a>
-  <nav id="nav">
-    <a href="#home" data-nav="home">Home</a>
-    <a href="#menu" data-nav="menu">Menu</a>
-    <a href="#about" data-nav="about">About Us</a>
-    <a href="#contact" data-nav="contact">Contact</a>
-    <a href="#orders" data-nav="orders">My Orders</a>
-  </nav>
-  <div class="top-actions">
-    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">☰</button>
-    <button type="button" class="loginbtn" id="loginBtn" aria-haspopup="dialog" aria-expanded="false">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span id="loginBtnText">Login</span>
-    </button>
-    <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
+  <div id="loader" aria-hidden="true"><span>🍛</span>
+    <p>Heating the tawa…</p>
   </div>
-</header>
 
-<main>
-<section class="view" id="view-home">
-  <div class="hero">
-    <div class="hero-in">
-      <p class="tag">Good Food, Great Taste, Happy Moments!</p>
-      <h1>Welcome to Foodies Restaurant</h1>
-      <p class="sub">Taste the Happiness in Every Bite!</p>
-      <div class="btns"><a class="btn" href="#menu">Explore Menu</a><button class="btn ghost" id="orderNow">Order Now</button></div>
-    </div>
-  </div>
-  <div class="wrap"><h2>Popular dishes</h2><div class="grid" id="popular"></div></div>
-</section>
-
-<section class="view wrap" id="view-menu" hidden>
-  <h2>Our menu</h2>
-  <div class="tools">
-    <input type="search" id="search" placeholder="Search dishes by name" aria-label="Search dishes">
-    <div class="chips" id="chips"></div>
-  </div>
-  <div class="grid" id="menuGrid"></div>
-  <p class="empty" id="noMatch" hidden>No dishes match your search. Try another name or choose All.</p>
-</section>
-
-<section class="view wrap narrow" id="view-about" hidden>
-  <h2>About Foodies Restaurant</h2>
-  <p>Foodies Restaurant serves honest Indian food made the way families cook it at home: slow-simmered curries, fragrant biryanis and crisp starters, ready for dine-in memories wherever you eat them.</p>
-  <div class="facts">
-    <div><h3>Quality and taste</h3><p>Every recipe is tasted and tuned before it reaches the menu, so a dish tastes the same on every order.</p></div>
-    <div><h3>Fresh ingredients</h3><p>Vegetables, spices and meats are sourced fresh and prepared the same day.</p></div>
-    <div><h3>Hygienic preparation</h3><p>Clean kitchens, gloved hands and strict food-safety routines from prep to packing.</p></div>
-    <div><h3>Friendly service</h3><p>Our team treats every guest like family and fixes problems quickly.</p></div>
-  </div>
-</section>
-
-<section class="view wrap narrow" id="view-contact" hidden>
-  <h2>Contact us</h2>
-  <div class="two">
-    <ul class="info">
-      <li><b>Restaurant</b> Foodies Restaurant</li>
-      <li><b>Phone</b> <a href="tel:+918374554966">+91 8374554966</a></li>
-      <li><b>Email</b> <a href="mailto:chirlacharan8@gmail.com">chirlacharan8@gmail.com</a></li>
-      <li><b>Address</b> Gollamma Street, Arthamuru</li>
-      <li><b>Opening hours</b> 11:00 AM to 11:00 PM</li>
-    </ul>
-    <form id="contactForm" novalidate>
-      <label>Name<input name="name" autocomplete="name"><small class="err"></small></label>
-      <label>Email<input name="email" type="email" autocomplete="email"><small class="err"></small></label>
-      <label>Message<textarea name="message" rows="4"></textarea><small class="err"></small></label>
-      <button class="btn" type="submit">Send message</button>
-    </form>
-  </div>
-</section>
-
-<section class="view wrap" id="view-orders" hidden>
-  <h2>My orders</h2>
-  <p class="note">Order tracking is a demonstration: statuses advance automatically with time and are not real-time updates from the restaurant.</p>
-  <div id="ordersList"></div>
-</section>
-
-<section class="view wrap" id="view-cart" hidden>
-  <div class="steps"></div>
-  <h2>Your cart</h2>
-  <div id="cartBody"></div>
-</section>
-
-<section class="view wrap narrow" id="view-details" hidden>
-  <div class="steps"></div>
-  <h2>Customer details</h2>
-  <form id="detailsForm" novalidate>
-    <fieldset class="opts"><legend>Order type</legend>
-      <div class="optgrid">
-        <label class="opt"><input type="radio" name="type" value="dinein" checked><span><i aria-hidden="true">🍽️</i>Dine-In</span></label>
-        <label class="opt"><input type="radio" name="type" value="takeaway"><span><i aria-hidden="true">🥡</i>Takeaway</span></label>
-        <label class="opt"><input type="radio" name="type" value="delivery"><span><i aria-hidden="true">🛵</i>Home Delivery</span></label>
-      </div>
-    </fieldset>
-    <label>Customer name<input name="name" autocomplete="name"><small class="err"></small></label>
-    <label>Mobile number<input name="mobile" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit number"><small class="err"></small></label>
-    <label data-for="dinein">Table number<input name="table" maxlength="5" placeholder="e.g. 7"><small class="err"></small></label>
-    <label data-for="dinein">Number of guests<input name="guests" type="number" min="1" max="20" inputmode="numeric" placeholder="1 to 20"><small class="err"></small></label>
-    <label data-for="takeaway" hidden>Preferred pickup time<input name="pickup" type="time" min="11:00" max="23:00"><small class="err"></small></label>
-    <div id="savedAddrWrap" class="saved-addr" hidden>
-      <span class="saved-addr-lbl">Saved delivery addresses</span>
-      <div id="savedAddrChips" class="chips"></div>
-    </div>
-    <label data-for="delivery" hidden>House / flat number<input name="house" autocomplete="address-line1"><small class="err"></small></label>
-    <label data-for="delivery" hidden>Street<input name="street" autocomplete="address-line2"><small class="err"></small></label>
-    <label data-for="delivery" hidden>Area<input name="area"><small class="err"></small></label>
-    <label data-for="delivery" hidden>City<input name="city" autocomplete="address-level2"><small class="err"></small></label>
-    <label data-for="delivery" hidden>PIN code<input name="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code"><small class="err"></small></label>
-    <label data-for="delivery" hidden>Landmark (optional)<input name="landmark"><small class="err"></small></label>
-    <div class="nav2"><button class="btn ghost dark" type="button" data-go="cart">Back to cart</button><button class="btn" type="submit">Continue to Order Summary</button></div>
-  </form>
-</section>
-
-<section class="view wrap" id="view-summary" hidden>
-  <div class="steps"></div>
-  <h2>Order summary</h2>
-  <div id="sumBody"></div>
-</section>
-
-<section class="view wrap" id="view-payment" hidden>
-  <div class="steps"></div>
-  <h2>Payment</h2>
-  <div id="payBody"></div>
-</section>
-
-<section class="view wrap narrow" id="view-confirm" hidden>
-  <div class="steps"></div>
-  <div id="confirmBox"></div>
-</section>
-</main>
-
-<div id="cartBar" hidden></div>
-<div id="toast" role="status" aria-live="polite"></div>
-
-<footer>
-  <p class="flogo">Foodies Restaurant</p>
-  <p>Good Food, Great Taste, Happy Moments!</p>
-  <div class="social"><a href="#" data-soc="Facebook">Facebook</a><a href="#" data-soc="Instagram">Instagram</a><a href="#" data-soc="X">X</a><a href="#" data-soc="YouTube">YouTube</a></div>
-  <small>© <span id="yr"></span> Foodies Restaurant. Demo website; prices and details are placeholders.</small>
-</footer>
-<button id="botFab" aria-label="Open Foodie Assistant chat" aria-expanded="false"><span aria-hidden="true">🤖</span></button>
-<div id="botHint" role="note" hidden>Need help? Ask Foodie!</div>
-<section id="botWin" role="dialog" aria-label="Foodie Assistant chat" hidden>
-  <header class="bhead" id="botHead">
-    <div class="bttl"><span class="bav" aria-hidden="true">🤖</span><div><b>Foodie Assistant</b><small>Automated assistant · predefined replies</small></div></div>
-    <div class="bbtns">
-      <button type="button" data-bc="clear" title="Clear chat" aria-label="Clear chat">🗑️</button>
-      <button type="button" data-bc="min" title="Minimize" aria-label="Minimize chat">–</button>
-      <button type="button" data-bc="close" title="Close" aria-label="Close chat">✕</button>
+  <header class="top">
+    <a class="logo" href="#home" aria-label="Foodie's Restaurant, go to homepage"><img
+        src="assets/images/foodies-logo.png" alt="Foodie's Restaurant, Indian Multi-Cuisine" width="1536"
+        height="1024"></a>
+    <nav id="nav">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#menu" data-nav="menu">Menu</a>
+      <a href="#about" data-nav="about">About Us</a>
+      <a href="#contact" data-nav="contact">Contact</a>
+      <a href="#orders" data-nav="orders">My Orders</a>
+    </nav>
+    <div class="top-actions">
+      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">☰</button>
+      <button type="button" class="loginbtn" id="loginBtn" aria-haspopup="dialog" aria-expanded="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        <span id="loginBtnText">Login</span>
+      </button>
+      <a class="cartbtn" href="#cart" aria-label="Open cart">🛒 <span id="count">0</span></a>
     </div>
   </header>
-  <div id="botLog" aria-live="polite"></div>
-  <form id="botForm" autocomplete="off">
-    <button type="button" class="bopt" data-bc="options" title="Show quick options" aria-label="Show quick options">☰</button>
-    <input id="botIn" maxlength="200" placeholder="Type your question…" aria-label="Type your message">
-    <button class="btn" type="submit">Send</button>
-  </form>
-  <p class="bnote">Automated assistant. Order details are stored only in this browser (demo), not real-time restaurant tracking.</p>
-</section>
 
-<div id="authOverlay" class="auth-overlay" hidden>
-  <section id="loginModal" class="auth-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
-    <div class="auth-deco" aria-hidden="true">
-      <svg class="deco-hat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 36c-5 0-9-4-9-9a9 9 0 0 1 11-8.8A12 12 0 0 1 44 18.2 9 9 0 0 1 46 36v10H18V36Z"/><path d="M18 46h28M24 38v8M32 36v10M40 38v8"/></svg>
-      <svg class="deco-cutlery" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10v16a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V10M23 10v44M43 10c-4 0-7 4-7 10 0 5 2.5 8.5 7 9v25"/></svg>
-      <svg class="deco-leaf-l" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 52C12 30 28 14 50 14c0 22-16 38-38 38Z"/><path d="M12 52L42 22M24 40v-9M32 32h9"/></svg>
-      <svg class="deco-leaf-r" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52C52 30 36 14 14 14c0 22 16 38 38 38Z"/><path d="M52 52L22 22M40 40v-9M32 32h-9"/></svg>
-    </div>
-    <button type="button" class="auth-close" data-auth-close aria-label="Close popup">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-    </button>
-    <div class="auth-inner">
-      <img class="auth-logo" src="assets/images/foodies-logo.png" alt="Foodie's Restaurant" width="1536" height="1024">
-      <h2 id="loginTitle" class="auth-title">Login to Your Account</h2>
-      <p class="auth-sub">Welcome back! Please login to continue.</p>
-      <form id="loginForm" class="auth-form" novalidate>
-        <div class="auth-fg">
-          <div class="auth-in">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
-            <input id="loginEmail" name="email" type="email" placeholder="Email Address" autocomplete="email" aria-label="Email Address" required>
-          </div>
-          <small class="auth-err" role="alert"></small>
+  <main>
+    <section class="view" id="view-home">
+      <div class="hero">
+        <div class="hero-in">
+          <p class="tag">Good Food, Great Taste, Happy Moments!</p>
+          <h1>Welcome to Foodies Restaurant</h1>
+          <p class="sub">Taste the Happiness in Every Bite!</p>
+          <div class="btns"><a class="btn" href="#menu">Explore Menu</a><button class="btn ghost" id="orderNow">Order
+              Now</button></div>
         </div>
-        <div class="auth-fg">
-          <div class="auth-in has-eye">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-            <input id="loginPass" name="password" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required>
-            <button type="button" class="auth-eye" data-eye="loginPass" aria-label="Show password" aria-pressed="false">
-              <svg class="eye-show" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-              <svg class="eye-hide" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
-            </button>
-          </div>
-          <small class="auth-err" role="alert"></small>
-        </div>
-        <div class="auth-row">
-          <label class="auth-chk"><input type="checkbox" id="loginRemember" name="remember"><span>Remember me</span></label>
-          <button type="button" class="auth-link" id="forgotBtn">Forgot Password?</button>
-        </div>
-        <button class="auth-submit" type="submit">Login</button>
-        <p class="auth-notice" id="loginNotice" role="status" hidden></p>
-      </form>
-      <div class="auth-or"><span>OR</span></div>
-      <button type="button" class="auth-google" id="googleBtn">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 10.227c0-.707-.06-1.414-.191-2.109H12v4.004h6.545c-.282 1.517-1.129 2.802-2.404 3.665v3.045h3.886c2.274-2.093 3.718-5.176 3.718-8.605z"/><path fill="#34A853" d="M12 24c3.24 0 5.955-1.073 7.94-2.909l-3.886-3.045c-1.079.723-2.459 1.15-4.054 1.15-3.12 0-5.76-2.107-6.703-4.943H1.272v3.136C3.25 21.313 7.272 24 12 24z"/><path fill="#FBBC05" d="M5.297 14.253a7.25 7.25 0 0 1 0-4.506V6.611H1.272a11.956 11.956 0 0 0 0 10.778l4.025-3.136z"/><path fill="#EA4335" d="M12 4.747c1.761 0 3.344.605 4.587 1.792l3.442-3.442C17.95 1.213 15.234 0 12 0 7.272 0 3.25 2.687 1.272 6.611l4.025 3.136c.943-2.836 3.583-4.943 6.703-4.943z"/></svg>
-        <span>Continue with Google</span>
-      </button>
-      <p class="auth-switch">Don't have an account? <button type="button" class="auth-link" data-auth-switch="register">Sign Up</button></p>
-    </div>
-  </section>
+      </div>
+      <div class="wrap">
+        <h2>Popular dishes</h2>
+        <div class="grid" id="popular"></div>
+      </div>
+    </section>
 
-  <section id="regModal" class="auth-card" role="dialog" aria-modal="true" aria-labelledby="regTitle" hidden>
-    <div class="auth-deco" aria-hidden="true">
-      <svg class="deco-hat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 36c-5 0-9-4-9-9a9 9 0 0 1 11-8.8A12 12 0 0 1 44 18.2 9 9 0 0 1 46 36v10H18V36Z"/><path d="M18 46h28M24 38v8M32 36v10M40 38v8"/></svg>
-      <svg class="deco-cutlery" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10v16a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V10M23 10v44M43 10c-4 0-7 4-7 10 0 5 2.5 8.5 7 9v25"/></svg>
-      <svg class="deco-leaf-l" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 52C12 30 28 14 50 14c0 22-16 38-38 38Z"/><path d="M12 52L42 22M24 40v-9M32 32h9"/></svg>
-      <svg class="deco-leaf-r" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52C52 30 36 14 14 14c0 22 16 38 38 38Z"/><path d="M52 52L22 22M40 40v-9M32 32h-9"/></svg>
-    </div>
-    <button type="button" class="auth-close" data-auth-close aria-label="Close popup">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-    </button>
-    <div class="auth-inner">
-      <img class="auth-logo" src="assets/images/foodies-logo.png" alt="Foodie's Restaurant" width="1536" height="1024">
-      <h2 id="regTitle" class="auth-title">Create Your Account</h2>
-      <p class="auth-sub">Join Foodie's Restaurant and enjoy exclusive offers!</p>
-      <form id="regForm" class="auth-form" novalidate>
-        <div class="auth-fg">
-          <div class="auth-in">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-            <input id="regName" name="name" type="text" placeholder="Full Name" autocomplete="name" aria-label="Full Name" required>
-          </div>
-          <small class="auth-err" role="alert"></small>
-        </div>
-        <div class="auth-fg">
-          <div class="auth-in">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
-            <input id="regEmail" name="email" type="email" placeholder="Email Address" autocomplete="email" aria-label="Email Address" required>
-          </div>
-          <small class="auth-err" role="alert"></small>
-        </div>
-        <div class="auth-fg">
-          <div class="auth-in">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg></span>
-            <input id="regMobile" name="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="Mobile Number" autocomplete="tel" aria-label="Mobile Number" required>
-          </div>
-          <small class="auth-err" role="alert"></small>
-        </div>
-        <div class="auth-fg">
-          <div class="auth-in has-eye">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-            <input id="regPass" name="password" type="password" placeholder="Password" autocomplete="new-password" aria-label="Password" required>
-            <button type="button" class="auth-eye" data-eye="regPass" aria-label="Show password" aria-pressed="false">
-              <svg class="eye-show" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-              <svg class="eye-hide" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
-            </button>
-          </div>
-          <small class="auth-err" role="alert"></small>
-        </div>
-        <div class="auth-fg">
-          <div class="auth-in has-eye">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-            <input id="regConfirm" name="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password" aria-label="Confirm Password" required>
-            <button type="button" class="auth-eye" data-eye="regConfirm" aria-label="Show confirm password" aria-pressed="false">
-              <svg class="eye-show" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-              <svg class="eye-hide" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
-            </button>
-          </div>
-          <small class="auth-err" role="alert"></small>
-        </div>
-        <button class="auth-submit" type="submit">Create Account</button>
-        <p class="auth-notice" id="regNotice" role="status" hidden></p>
-      </form>
-      <p class="auth-switch">Already have an account? <button type="button" class="auth-link" data-auth-switch="login">Login</button></p>
-    </div>
-  </section>
+    <section class="view wrap" id="view-menu" hidden>
+      <h2>Our menu</h2>
+      <div class="tools">
+        <input type="search" id="search" placeholder="Search dishes by name" aria-label="Search dishes">
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="grid" id="menuGrid"></div>
+      <p class="empty" id="noMatch" hidden>No dishes match your search. Try another name or choose All.</p>
+    </section>
 
-  <section id="profileModal" class="auth-card prof-card" role="dialog" aria-modal="true" aria-labelledby="profTitle" hidden>
-    <div class="auth-deco" aria-hidden="true">
-      <svg class="deco-hat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 36c-5 0-9-4-9-9a9 9 0 0 1 11-8.8A12 12 0 0 1 44 18.2 9 9 0 0 1 46 36v10H18V36Z"/><path d="M18 46h28M24 38v8M32 36v10M40 38v8"/></svg>
-      <svg class="deco-cutlery" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10v16a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V10M23 10v44M43 10c-4 0-7 4-7 10 0 5 2.5 8.5 7 9v25"/></svg>
-      <svg class="deco-leaf-l" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 52C12 30 28 14 50 14c0 22-16 38-38 38Z"/><path d="M12 52L42 22M24 40v-9M32 32h9"/></svg>
-      <svg class="deco-leaf-r" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52C52 30 36 14 14 14c0 22 16 38 38 38Z"/><path d="M52 52L22 22M40 40v-9M32 32h-9"/></svg>
-    </div>
-    <button type="button" class="auth-close" data-auth-close aria-label="Close popup">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-    </button>
-    <div class="auth-inner prof-inner">
-      <div class="prof-head">
-        <div class="prof-avatar" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <section class="view wrap narrow" id="view-about" hidden>
+      <h2>About Foodies Restaurant</h2>
+      <p>Foodies Restaurant serves honest Indian food made the way families cook it at home: slow-simmered curries,
+        fragrant biryanis and crisp starters, ready for dine-in memories wherever you eat them.</p>
+      <div class="facts">
+        <div>
+          <h3>Quality and taste</h3>
+          <p>Every recipe is tasted and tuned before it reaches the menu, so a dish tastes the same on every order.</p>
         </div>
         <div>
-          <h2 id="profTitle" class="auth-title">My Profile</h2>
-          <p id="profEmailText" class="auth-sub prof-email"></p>
-          <div class="prof-vrow">
-            <span id="profVerifyBadge" class="prof-badge warn">Email Not Verified</span>
-            <button type="button" id="resendVerifyBtn" class="auth-link" hidden>Resend Link</button>
-            <button type="button" id="refreshVerifyBtn" class="auth-link" hidden>Refresh</button>
-          </div>
+          <h3>Fresh ingredients</h3>
+          <p>Vegetables, spices and meats are sourced fresh and prepared the same day.</p>
+        </div>
+        <div>
+          <h3>Hygienic preparation</h3>
+          <p>Clean kitchens, gloved hands and strict food-safety routines from prep to packing.</p>
+        </div>
+        <div>
+          <h3>Friendly service</h3>
+          <p>Our team treats every guest like family and fixes problems quickly.</p>
         </div>
       </div>
+    </section>
 
-      <form id="profileForm" class="auth-form prof-sec" novalidate>
-        <h3 class="prof-h3">Account Details</h3>
-        <div class="auth-fg">
-          <div class="auth-in">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-            <input id="profName" name="name" type="text" placeholder="Full Name" autocomplete="name" aria-label="Full Name" required>
-          </div>
-          <small class="auth-err" role="alert"></small>
-        </div>
-        <div class="auth-fg">
-          <div class="auth-in">
-            <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg></span>
-            <input id="profMobile" name="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit Mobile Number" autocomplete="tel" aria-label="Mobile Number">
-          </div>
-          <small class="auth-err" role="alert"></small>
-        </div>
-        <button class="auth-submit" id="profSaveBtn" type="submit">Save Profile</button>
-        <p class="auth-notice" id="profNotice" role="status" hidden></p>
-      </form>
-
-      <div class="prof-sec">
-        <div class="prof-sechead">
-          <h3 class="prof-h3">Saved Delivery Addresses</h3>
-          <button type="button" id="toggleAddrBtn" class="auth-link">+ Add Address</button>
-        </div>
-        <div id="addrList" class="addr-list"></div>
-        <form id="addrForm" class="auth-form addr-form" novalidate hidden>
-          <div class="auth-fg">
-            <div class="auth-in no-ico">
-              <input id="addrLabel" name="label" type="text" maxlength="20" placeholder="Label (e.g. Home, Work)" aria-label="Address Label" required>
-            </div>
-            <small class="auth-err" role="alert"></small>
-          </div>
-          <div class="addr-grid2">
-            <div class="auth-fg">
-              <div class="auth-in no-ico">
-                <input id="addrHouse" name="house" type="text" placeholder="House / Flat No." aria-label="House or Flat number" required>
-              </div>
-              <small class="auth-err" role="alert"></small>
-            </div>
-            <div class="auth-fg">
-              <div class="auth-in no-ico">
-                <input id="addrPin" name="pin" type="text" inputmode="numeric" maxlength="6" placeholder="PIN Code" aria-label="PIN code" required>
-              </div>
-              <small class="auth-err" role="alert"></small>
-            </div>
-          </div>
-          <div class="auth-fg">
-            <div class="auth-in no-ico">
-              <input id="addrStreet" name="street" type="text" placeholder="Street" aria-label="Street" required>
-            </div>
-            <small class="auth-err" role="alert"></small>
-          </div>
-          <div class="addr-grid2">
-            <div class="auth-fg">
-              <div class="auth-in no-ico">
-                <input id="addrArea" name="area" type="text" placeholder="Area" aria-label="Area" required>
-              </div>
-              <small class="auth-err" role="alert"></small>
-            </div>
-            <div class="auth-fg">
-              <div class="auth-in no-ico">
-                <input id="addrCity" name="city" type="text" placeholder="City" aria-label="City" required>
-              </div>
-              <small class="auth-err" role="alert"></small>
-            </div>
-          </div>
-          <div class="auth-fg">
-            <div class="auth-in no-ico">
-              <input id="addrLandmark" name="landmark" type="text" placeholder="Landmark (optional)" aria-label="Landmark">
-            </div>
-          </div>
-          <div class="prof-actions">
-            <button type="button" id="cancelAddrBtn" class="prof-btn-ghost">Cancel</button>
-            <button type="submit" id="addrSaveBtn" class="auth-submit">Save Address</button>
-          </div>
+    <section class="view wrap narrow" id="view-contact" hidden>
+      <h2>Contact us</h2>
+      <div class="two">
+        <ul class="info">
+          <li><b>Restaurant</b> Foodies Restaurant</li>
+          <li><b>Phone</b> <a href="tel:+918374554966">+91 8374554966</a></li>
+          <li><b>Email</b> <a href="mailto:chirlacharan8@gmail.com">chirlacharan8@gmail.com</a></li>
+          <li><b>Address</b> Gollamma Street, Arthamuru</li>
+          <li><b>Opening hours</b> 11:00 AM to 11:00 PM</li>
+        </ul>
+        <form id="contactForm" novalidate>
+          <label>Name<input name="name" autocomplete="name"><small class="err"></small></label>
+          <label>Email<input name="email" type="email" autocomplete="email"><small class="err"></small></label>
+          <label>Message<textarea name="message" rows="4"></textarea><small class="err"></small></label>
+          <button class="btn" type="submit">Send message</button>
         </form>
-        <p class="auth-notice" id="addrNotice" role="status" hidden></p>
       </div>
+    </section>
 
-      <div class="prof-actions prof-foot">
-        <button type="button" id="profOrdersBtn" class="prof-btn-ghost">My Orders</button>
-        <button type="button" id="logoutBtn" class="prof-btn-danger">Logout</button>
+    <section class="view wrap" id="view-orders" hidden>
+      <div class="orders-head">
+        <h2>My orders</h2>
+        <div class="orders-tabs" role="tablist" aria-label="Order filter">
+          <button type="button" class="otab on" role="tab" aria-selected="true" data-otab="active">Active
+            Orders</button>
+          <button type="button" class="otab" role="tab" aria-selected="false" data-otab="past">Past Orders</button>
+        </div>
       </div>
-    </div>
+      <div id="ordersList"></div>
+    </section>
+
+    <section class="view wrap" id="view-cart" hidden>
+      <div class="steps"></div>
+      <h2>Your cart</h2>
+      <div id="cartBody"></div>
+    </section>
+
+    <section class="view wrap narrow" id="view-details" hidden>
+      <div class="steps"></div>
+      <h2>Customer details</h2>
+      <form id="detailsForm" novalidate>
+        <fieldset class="opts">
+          <legend>Order type</legend>
+          <div class="optgrid">
+            <label class="opt"><input type="radio" name="type" value="dinein" checked><span><i
+                  aria-hidden="true">🍽️</i>Dine-In</span></label>
+            <label class="opt"><input type="radio" name="type" value="takeaway"><span><i
+                  aria-hidden="true">🥡</i>Takeaway</span></label>
+            <label class="opt"><input type="radio" name="type" value="delivery"><span><i aria-hidden="true">🛵</i>Home
+                Delivery</span></label>
+          </div>
+        </fieldset>
+        <label>Customer name<input name="name" autocomplete="name"><small class="err"></small></label>
+        <label>Mobile number<input name="mobile" inputmode="numeric" maxlength="10" autocomplete="tel"
+            placeholder="10-digit number"><small class="err"></small></label>
+        <label data-for="dinein">Table number<input name="table" maxlength="5" placeholder="e.g. 7"><small
+            class="err"></small></label>
+        <label data-for="dinein">Number of guests<input name="guests" type="number" min="1" max="20" inputmode="numeric"
+            placeholder="1 to 20"><small class="err"></small></label>
+        <label data-for="takeaway" hidden>Preferred pickup time<input name="pickup" type="time" min="11:00"
+            max="23:00"><small class="err"></small></label>
+        <div id="savedAddrWrap" class="saved-addr" hidden>
+          <span class="saved-addr-lbl">Saved delivery addresses</span>
+          <div id="savedAddrChips" class="chips"></div>
+        </div>
+        <label data-for="delivery" hidden>House / flat number<input name="house" autocomplete="address-line1"><small
+            class="err"></small></label>
+        <label data-for="delivery" hidden>Street<input name="street" autocomplete="address-line2"><small
+            class="err"></small></label>
+        <label data-for="delivery" hidden>Area<input name="area"><small class="err"></small></label>
+        <label data-for="delivery" hidden>City<input name="city" autocomplete="address-level2"><small
+            class="err"></small></label>
+        <label data-for="delivery" hidden>PIN code<input name="pin" inputmode="numeric" maxlength="6"
+            autocomplete="postal-code"><small class="err"></small></label>
+        <label data-for="delivery" hidden>Landmark (optional)<input name="landmark"><small class="err"></small></label>
+        <div class="nav2"><button class="btn ghost dark" type="button" data-go="cart">Back to cart</button><button
+            class="btn" type="submit">Continue to Order Summary</button></div>
+      </form>
+    </section>
+
+    <section class="view wrap" id="view-summary" hidden>
+      <div class="steps"></div>
+      <h2>Order summary</h2>
+      <div id="sumBody"></div>
+    </section>
+
+    <section class="view wrap" id="view-payment" hidden>
+      <div class="steps"></div>
+      <h2>Payment</h2>
+      <div id="payBody"></div>
+    </section>
+
+    <section class="view wrap narrow" id="view-confirm" hidden>
+      <div class="steps"></div>
+      <div id="confirmBox"></div>
+    </section>
+  </main>
+
+  <div id="cartBar" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <footer>
+    <p class="flogo">Foodies Restaurant</p>
+    <p>Good Food, Great Taste, Happy Moments!</p>
+    <div class="social"><a href="#" data-soc="Facebook">Facebook</a><a href="#" data-soc="Instagram">Instagram</a><a
+        href="#" data-soc="X">X</a><a href="#" data-soc="YouTube">YouTube</a></div>
+    <small>© <span id="yr"></span> Foodies Restaurant. Demo website; prices and details are placeholders.</small>
+  </footer>
+  <button id="botFab" aria-label="Open Foodie Assistant chat" aria-expanded="false"><span
+      aria-hidden="true">🤖</span></button>
+  <div id="botHint" role="note" hidden>Need help? Ask Foodie!</div>
+  <section id="botWin" role="dialog" aria-label="Foodie Assistant chat" hidden>
+    <header class="bhead" id="botHead">
+      <div class="bttl"><span class="bav" aria-hidden="true">🤖</span>
+        <div><b>Foodie Assistant</b><small>Automated assistant · predefined replies</small></div>
+      </div>
+      <div class="bbtns">
+        <button type="button" data-bc="clear" title="Clear chat" aria-label="Clear chat">🗑️</button>
+        <button type="button" data-bc="min" title="Minimize" aria-label="Minimize chat">–</button>
+        <button type="button" data-bc="close" title="Close" aria-label="Close chat">✕</button>
+      </div>
+    </header>
+    <div id="botLog" aria-live="polite"></div>
+    <form id="botForm" autocomplete="off">
+      <button type="button" class="bopt" data-bc="options" title="Show quick options"
+        aria-label="Show quick options">☰</button>
+      <input id="botIn" maxlength="200" placeholder="Type your question…" aria-label="Type your message">
+      <button class="btn" type="submit">Send</button>
+    </form>
+    <p class="bnote">Automated assistant. Order details are stored only in this browser (demo), not real-time restaurant
+      tracking.</p>
   </section>
-</div>
 
-<script src="firebase-config.js?v=2"></script>
-<script type="module" src="firebase-service.js?v=3"></script>
-<script src="script.js?v=10"></script>
+  <div id="authOverlay" class="auth-overlay" hidden>
+    <section id="loginModal" class="auth-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+      <div class="auth-deco" aria-hidden="true">
+        <svg class="deco-hat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 36c-5 0-9-4-9-9a9 9 0 0 1 11-8.8A12 12 0 0 1 44 18.2 9 9 0 0 1 46 36v10H18V36Z" />
+          <path d="M18 46h28M24 38v8M32 36v10M40 38v8" />
+        </svg>
+        <svg class="deco-cutlery" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 10v16a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V10M23 10v44M43 10c-4 0-7 4-7 10 0 5 2.5 8.5 7 9v25" />
+        </svg>
+        <svg class="deco-leaf-l" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 52C12 30 28 14 50 14c0 22-16 38-38 38Z" />
+          <path d="M12 52L42 22M24 40v-9M32 32h9" />
+        </svg>
+        <svg class="deco-leaf-r" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M52 52C52 30 36 14 14 14c0 22 16 38 38 38Z" />
+          <path d="M52 52L22 22M40 40v-9M32 32h-9" />
+        </svg>
+      </div>
+      <button type="button" class="auth-close" data-auth-close aria-label="Close popup">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+      <div class="auth-inner">
+        <img class="auth-logo" src="assets/images/foodies-logo.png" alt="Foodie's Restaurant" width="1536"
+          height="1024">
+        <h2 id="loginTitle" class="auth-title">Login to Your Account</h2>
+        <p class="auth-sub">Welcome back! Please login to continue.</p>
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="auth-fg">
+            <div class="auth-in">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" />
+                </svg></span>
+              <input id="loginEmail" name="email" type="email" placeholder="Email Address" autocomplete="email"
+                aria-label="Email Address" required>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="auth-fg">
+            <div class="auth-in has-eye">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg></span>
+              <input id="loginPass" name="password" type="password" placeholder="Password"
+                autocomplete="current-password" aria-label="Password" required>
+              <button type="button" class="auth-eye" data-eye="loginPass" aria-label="Show password"
+                aria-pressed="false">
+                <svg class="eye-show" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="eye-hide" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                  <path d="M1 1l22 22" />
+                </svg>
+              </button>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="auth-row">
+            <label class="auth-chk"><input type="checkbox" id="loginRemember" name="remember"><span>Remember
+                me</span></label>
+            <button type="button" class="auth-link" id="forgotBtn">Forgot Password?</button>
+          </div>
+          <button class="auth-submit" type="submit">Login</button>
+          <p class="auth-notice" id="loginNotice" role="status" hidden></p>
+        </form>
+        <div class="auth-or"><span>OR</span></div>
+        <button type="button" class="auth-google" id="googleBtn">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path fill="#4285F4"
+              d="M23.745 10.227c0-.707-.06-1.414-.191-2.109H12v4.004h6.545c-.282 1.517-1.129 2.802-2.404 3.665v3.045h3.886c2.274-2.093 3.718-5.176 3.718-8.605z" />
+            <path fill="#34A853"
+              d="M12 24c3.24 0 5.955-1.073 7.94-2.909l-3.886-3.045c-1.079.723-2.459 1.15-4.054 1.15-3.12 0-5.76-2.107-6.703-4.943H1.272v3.136C3.25 21.313 7.272 24 12 24z" />
+            <path fill="#FBBC05"
+              d="M5.297 14.253a7.25 7.25 0 0 1 0-4.506V6.611H1.272a11.956 11.956 0 0 0 0 10.778l4.025-3.136z" />
+            <path fill="#EA4335"
+              d="M12 4.747c1.761 0 3.344.605 4.587 1.792l3.442-3.442C17.95 1.213 15.234 0 12 0 7.272 0 3.25 2.687 1.272 6.611l4.025 3.136c.943-2.836 3.583-4.943 6.703-4.943z" />
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+        <p class="auth-switch">Don't have an account? <button type="button" class="auth-link"
+            data-auth-switch="register">Sign Up</button></p>
+      </div>
+    </section>
+
+    <section id="regModal" class="auth-card" role="dialog" aria-modal="true" aria-labelledby="regTitle" hidden>
+      <div class="auth-deco" aria-hidden="true">
+        <svg class="deco-hat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 36c-5 0-9-4-9-9a9 9 0 0 1 11-8.8A12 12 0 0 1 44 18.2 9 9 0 0 1 46 36v10H18V36Z" />
+          <path d="M18 46h28M24 38v8M32 36v10M40 38v8" />
+        </svg>
+        <svg class="deco-cutlery" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 10v16a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V10M23 10v44M43 10c-4 0-7 4-7 10 0 5 2.5 8.5 7 9v25" />
+        </svg>
+        <svg class="deco-leaf-l" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 52C12 30 28 14 50 14c0 22-16 38-38 38Z" />
+          <path d="M12 52L42 22M24 40v-9M32 32h9" />
+        </svg>
+        <svg class="deco-leaf-r" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M52 52C52 30 36 14 14 14c0 22 16 38 38 38Z" />
+          <path d="M52 52L22 22M40 40v-9M32 32h-9" />
+        </svg>
+      </div>
+      <button type="button" class="auth-close" data-auth-close aria-label="Close popup">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+      <div class="auth-inner">
+        <img class="auth-logo" src="assets/images/foodies-logo.png" alt="Foodie's Restaurant" width="1536"
+          height="1024">
+        <h2 id="regTitle" class="auth-title">Create Your Account</h2>
+        <p class="auth-sub">Join Foodie's Restaurant and enjoy exclusive offers!</p>
+        <form id="regForm" class="auth-form" novalidate>
+          <div class="auth-fg">
+            <div class="auth-in">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg></span>
+              <input id="regName" name="name" type="text" placeholder="Full Name" autocomplete="name"
+                aria-label="Full Name" required>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="auth-fg">
+            <div class="auth-in">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" />
+                </svg></span>
+              <input id="regEmail" name="email" type="email" placeholder="Email Address" autocomplete="email"
+                aria-label="Email Address" required>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="auth-fg">
+            <div class="auth-in">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z" />
+                </svg></span>
+              <input id="regMobile" name="mobile" type="tel" inputmode="numeric" maxlength="10"
+                placeholder="Mobile Number" autocomplete="tel" aria-label="Mobile Number" required>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="auth-fg">
+            <div class="auth-in has-eye">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg></span>
+              <input id="regPass" name="password" type="password" placeholder="Password" autocomplete="new-password"
+                aria-label="Password" required>
+              <button type="button" class="auth-eye" data-eye="regPass" aria-label="Show password" aria-pressed="false">
+                <svg class="eye-show" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="eye-hide" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                  <path d="M1 1l22 22" />
+                </svg>
+              </button>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="auth-fg">
+            <div class="auth-in has-eye">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg></span>
+              <input id="regConfirm" name="confirmPassword" type="password" placeholder="Confirm Password"
+                autocomplete="new-password" aria-label="Confirm Password" required>
+              <button type="button" class="auth-eye" data-eye="regConfirm" aria-label="Show confirm password"
+                aria-pressed="false">
+                <svg class="eye-show" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="eye-hide" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                  <path d="M1 1l22 22" />
+                </svg>
+              </button>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <button class="auth-submit" type="submit">Create Account</button>
+          <p class="auth-notice" id="regNotice" role="status" hidden></p>
+        </form>
+        <p class="auth-switch">Already have an account? <button type="button" class="auth-link"
+            data-auth-switch="login">Login</button></p>
+      </div>
+    </section>
+
+    <section id="profileModal" class="auth-card prof-card" role="dialog" aria-modal="true" aria-labelledby="profTitle"
+      hidden>
+      <div class="auth-deco" aria-hidden="true">
+        <svg class="deco-hat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 36c-5 0-9-4-9-9a9 9 0 0 1 11-8.8A12 12 0 0 1 44 18.2 9 9 0 0 1 46 36v10H18V36Z" />
+          <path d="M18 46h28M24 38v8M32 36v10M40 38v8" />
+        </svg>
+        <svg class="deco-cutlery" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 10v16a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V10M23 10v44M43 10c-4 0-7 4-7 10 0 5 2.5 8.5 7 9v25" />
+        </svg>
+        <svg class="deco-leaf-l" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 52C12 30 28 14 50 14c0 22-16 38-38 38Z" />
+          <path d="M12 52L42 22M24 40v-9M32 32h9" />
+        </svg>
+        <svg class="deco-leaf-r" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M52 52C52 30 36 14 14 14c0 22 16 38 38 38Z" />
+          <path d="M52 52L22 22M40 40v-9M32 32h-9" />
+        </svg>
+      </div>
+      <button type="button" class="auth-close" data-auth-close aria-label="Close popup">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+      <div class="auth-inner prof-inner">
+        <div class="prof-head">
+          <div class="prof-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </div>
+          <div>
+            <h2 id="profTitle" class="auth-title">My Profile</h2>
+            <p id="profEmailText" class="auth-sub prof-email"></p>
+            <div class="prof-vrow">
+              <span id="profVerifyBadge" class="prof-badge warn">Email Not Verified</span>
+              <button type="button" id="resendVerifyBtn" class="auth-link" hidden>Resend Link</button>
+              <button type="button" id="refreshVerifyBtn" class="auth-link" hidden>Refresh</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="profileForm" class="auth-form prof-sec" novalidate>
+          <h3 class="prof-h3">Account Details</h3>
+          <div class="auth-fg">
+            <div class="auth-in">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg></span>
+              <input id="profName" name="name" type="text" placeholder="Full Name" autocomplete="name"
+                aria-label="Full Name" required>
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <div class="auth-fg">
+            <div class="auth-in">
+              <span class="auth-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z" />
+                </svg></span>
+              <input id="profMobile" name="mobile" type="tel" inputmode="numeric" maxlength="10"
+                placeholder="10-digit Mobile Number" autocomplete="tel" aria-label="Mobile Number">
+            </div>
+            <small class="auth-err" role="alert"></small>
+          </div>
+          <button class="auth-submit" id="profSaveBtn" type="submit">Save Profile</button>
+          <p class="auth-notice" id="profNotice" role="status" hidden></p>
+        </form>
+
+        <div class="prof-sec">
+          <div class="prof-sechead">
+            <h3 class="prof-h3">Saved Delivery Addresses</h3>
+            <button type="button" id="toggleAddrBtn" class="auth-link">+ Add Address</button>
+          </div>
+          <div id="addrList" class="addr-list"></div>
+          <form id="addrForm" class="auth-form addr-form" novalidate hidden>
+            <div class="auth-fg">
+              <div class="auth-in no-ico">
+                <input id="addrLabel" name="label" type="text" maxlength="20" placeholder="Label (e.g. Home, Work)"
+                  aria-label="Address Label" required>
+              </div>
+              <small class="auth-err" role="alert"></small>
+            </div>
+            <div class="addr-grid2">
+              <div class="auth-fg">
+                <div class="auth-in no-ico">
+                  <input id="addrHouse" name="house" type="text" placeholder="House / Flat No."
+                    aria-label="House or Flat number" required>
+                </div>
+                <small class="auth-err" role="alert"></small>
+              </div>
+              <div class="auth-fg">
+                <div class="auth-in no-ico">
+                  <input id="addrPin" name="pin" type="text" inputmode="numeric" maxlength="6" placeholder="PIN Code"
+                    aria-label="PIN code" required>
+                </div>
+                <small class="auth-err" role="alert"></small>
+              </div>
+            </div>
+            <div class="auth-fg">
+              <div class="auth-in no-ico">
+                <input id="addrStreet" name="street" type="text" placeholder="Street" aria-label="Street" required>
+              </div>
+              <small class="auth-err" role="alert"></small>
+            </div>
+            <div class="addr-grid2">
+              <div class="auth-fg">
+                <div class="auth-in no-ico">
+                  <input id="addrArea" name="area" type="text" placeholder="Area" aria-label="Area" required>
+                </div>
+                <small class="auth-err" role="alert"></small>
+              </div>
+              <div class="auth-fg">
+                <div class="auth-in no-ico">
+                  <input id="addrCity" name="city" type="text" placeholder="City" aria-label="City" required>
+                </div>
+                <small class="auth-err" role="alert"></small>
+              </div>
+            </div>
+            <div class="auth-fg">
+              <div class="auth-in no-ico">
+                <input id="addrLandmark" name="landmark" type="text" placeholder="Landmark (optional)"
+                  aria-label="Landmark">
+              </div>
+            </div>
+            <div class="prof-actions">
+              <button type="button" id="cancelAddrBtn" class="prof-btn-ghost">Cancel</button>
+              <button type="submit" id="addrSaveBtn" class="auth-submit">Save Address</button>
+            </div>
+          </form>
+          <p class="auth-notice" id="addrNotice" role="status" hidden></p>
+        </div>
+
+        <div class="prof-actions prof-foot">
+          <button type="button" id="profOrdersBtn" class="prof-btn-ghost">My Orders</button>
+          <button type="button" id="logoutBtn" class="prof-btn-danger">Logout</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="firebase-config.js?v=2"></script>
+  <script type="module" src="firebase-service.js?v=4"></script>
+  <script src="script.js?v=12"></script>
 </body>
+
 </html>

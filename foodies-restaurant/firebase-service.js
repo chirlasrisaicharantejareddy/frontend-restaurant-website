@@ -333,6 +333,32 @@ const api = {
     const snap = await getDocs(q);
     return snap.docs.map(d => d.data()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
   },
+  subscribeOrders(uid, onUpdate, onError) {
+    let unsub = () => {};
+    let cancelled = false;
+    readyPromise.then(ok => {
+      if (cancelled) return;
+      if (!ok || !db || !auth.currentUser || auth.currentUser.uid !== uid) {
+        if (onError) onError(new Error('Unauthorized order subscription.'));
+        return;
+      }
+      const q = query(collection(db, 'orders'), where('uid', '==', uid));
+      unsub = onSnapshot(
+        q,
+        snap => {
+          const list = snap.docs.map(d => d.data()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          if (onUpdate) onUpdate(list);
+        },
+        err => {
+          if (onError) onError(err);
+        }
+      );
+    });
+    return () => {
+      cancelled = true;
+      try { unsub(); } catch {}
+    };
+  },
   async saveOrder(uid, order) {
     await readyPromise;
     assertConfigured();
