@@ -151,6 +151,9 @@ async function verifyFirebaseIdToken(idToken, projectId) {
   if (typeof payload.sub !== 'string' || !payload.sub || payload.sub.length > 128) {
     throw httpErr(401, 'Token subject (UID) is invalid.');
   }
+  if (payload.firebase && payload.firebase.sign_in_provider === 'anonymous') {
+    throw httpErr(401, 'Anonymous accounts cannot place orders. Please log in.');
+  }
 
   return {
     uid: payload.sub,
@@ -245,7 +248,7 @@ function createApp({
     } catch (e) { next(e); }
   });
 
-  app.post('/api/create-order', optionalAuth, async (req, res, next) => {
+  app.post('/api/create-order', requireAuth, async (req, res, next) => {
     try {
       if (!online) throw httpErr(503, 'Online payments are not configured.');
       const { items, coupon, type } = req.body || {};
@@ -260,7 +263,7 @@ function createApp({
     } catch (e) { next(e); }
   });
 
-  app.post('/api/verify-payment', optionalAuth, async (req, res, next) => {
+  app.post('/api/verify-payment', requireAuth, async (req, res, next) => {
     try {
       if (!online) throw httpErr(503, 'Online payments are not configured.');
       const { razorpay_order_id: oid, razorpay_payment_id: pid, razorpay_signature: sig } = req.body || {};

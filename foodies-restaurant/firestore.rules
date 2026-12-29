@@ -2,7 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
     function isOwner(uid) {
@@ -92,7 +93,7 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           'id', 'uid', 'customerEmail', 'ts', 'token', 'type', 'name', 'mobile',
-          'table', 'guests', 'pickup', 'house', 'street', 'area', 'city', 'pin', 'landmark',
+          'table', 'guests', 'arrivalTime', 'pickup', 'house', 'street', 'area', 'city', 'pin', 'landmark',
           'items', 'sub', 'discount', 'coupon', 'tax', 'fee', 'total',
           'pay', 'payStatus', 'paymentVerified', 'paymentId', 'gatewayOrderId', 'status', 'createdAt'
         ])

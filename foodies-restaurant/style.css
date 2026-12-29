@@ -476,13 +476,44 @@ nav a.on {
 }
 
 input,
-textarea {
+textarea,
+select {
     width: 100%;
     padding: .65rem .8rem;
     border: 1.5px solid #cdb78f;
     border-radius: 10px;
     font: inherit;
     background: #fff
+}
+
+.field {
+    display: grid;
+    gap: .25rem
+}
+
+.field-lbl {
+    font-weight: 600
+}
+
+.time12 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: .5rem
+}
+
+.time12-col {
+    display: grid;
+    gap: .2rem
+}
+
+.time12-col span {
+    font-size: .78rem;
+    font-weight: 600;
+    color: #6b5546
+}
+
+.time12.bad select {
+    border-color: #b3261e
 }
 
 .chips {

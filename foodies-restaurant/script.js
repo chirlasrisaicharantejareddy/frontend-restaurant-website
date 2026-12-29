@@ -43,7 +43,8 @@ const STEP_OF = { cart: 0, details: 1, summary: 2, payment: 3, confirm: 4 };
 let cart = store.get('fd_cart', {}), inst = store.get('fd_inst', {}), coupon = store.get('fd_coupon', '');
 let draft = store.get('fd_draft', { type: 'dinein' }), orders = store.get('fd_orders', []);
 let view = 'home', cat = 'all', query = '', toastTimer, placing = false, token = '', couponMsg = '', orderTab = 'active';
-let authUser = null, userProfile = null, postAuthView = '', ordersUnsub = null;
+let authUser = null, userProfile = null, postAuthView = '', ordersUnsub = null, authReady = false;
+const isAuthedUser = u => !!(u && !u.isAnonymous && u.uid);
 const lastOrderStatuses = new Map();
 if (!COUPONS[coupon]) coupon = '';
 const saveDraft = () => store.set('fd_draft', draft);
@@ -67,7 +68,7 @@ function calc(t) {
   return { sub, discount, code: discount ? coupon : '', tax, fee, total: sub - discount + tax + fee };
 }
 const typeLabel = t => TYPES[t] ? TYPES[t].icon + ' ' + TYPES[t].label : t;
-const fmtTime = v => { if (!v) return ''; const [h, m] = v.split(':').map(Number); return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
+const fmtTime = v => { if (!v) return ''; const [h, m] = v.split(':').map(Number); return String((h % 12) || 12).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
 const mini = it => `<div class="mini"><span aria-hidden="true">${it.icon}</span><img src="${it.img}" alt="${esc(it.name)}" loading="lazy" onerror="this.remove()"></div>`;
 const vd = it => `<i class="vd ${it.veg ? 'veg' : 'nv'}" title="${it.veg ? 'Veg' : 'Non-veg'}"></i>`;
 const rows = (c, feeText, label) => `<div class="pr"><span>Item subtotal</span><span>${money(c.sub)}</span></div>`
@@ -157,19 +158,38 @@ function renderCart() {
 const orderType = () => $('#detailsForm input[name=type]:checked').value;
 function setErr(input, msg) {
   input.classList.toggle('bad', !!msg);
+  if (input.name === 'pickup') { const p = $('#pickupTime12'); if (p) p.classList.toggle('bad', !!msg); }
+  if (input.name === 'arrivalTime') { const p = $('#arrivalTime12'); if (p) p.classList.toggle('bad', !!msg); }
   const e = input.parentElement.querySelector('.err'); if (e) e.textContent = msg || '';
+}
+function nowIstHHMM(offsetMins = 0) {
+  const d = new Date(Date.now() + offsetMins * 60000);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+  const h = parts.find(p => p.type === 'hour')?.value || '00';
+  const m = parts.find(p => p.type === 'minute')?.value || '00';
+  return (h === '24' ? '00' : h) + ':' + m;
+}
+function defaultIstTimePlus30() {
+  const t = nowIstHHMM(30);
+  return (t >= '11:00' && t <= '23:00') ? t : '';
+}
+function validateTimeField(t, label) {
+  if (!t) return `Choose a ${label}.`;
+  if (t < '11:00' || t > '23:00') return `${label.charAt(0).toUpperCase() + label.slice(1)} must be between 11:00 AM and 11:00 PM IST.`;
+  if (t < nowIstHHMM()) return `${label.charAt(0).toUpperCase() + label.slice(1)} cannot be in the past (IST).`;
+  return '';
 }
 function errorsFor(d) {
   const e = {}, v = k => String(d[k] ?? '').trim();
   if (v('name').length < 2) e.name = 'Enter your full name.';
   if (!/^[6-9]\d{9}$/.test(v('mobile'))) e.mobile = 'Enter a valid 10-digit mobile number.';
   if (d.type === 'dinein') {
-    if (!/^[A-Za-z0-9-]{1,5}$/.test(v('table'))) e.table = 'Enter your table number.';
-    const g = Number(v('guests')); if (!(Number.isInteger(g) && g >= 1 && g <= 20)) e.guests = 'Enter between 1 and 20 guests.';
+    const err = validateTimeField(v('arrivalTime'), 'preferred arrival time');
+    if (err) e.arrivalTime = err;
   }
   if (d.type === 'takeaway') {
-    const t = v('pickup');
-    if (!t) e.pickup = 'Choose a pickup time.'; else if (t < '11:00' || t > '23:00') e.pickup = 'Pickup time must be between 11:00 AM and 11:00 PM.';
+    const err = validateTimeField(v('pickup'), 'preferred pickup time');
+    if (err) e.pickup = err;
   }
   if (d.type === 'delivery') {
     if (!v('house')) e.house = 'Enter your house or flat number.';
@@ -201,15 +221,75 @@ function updateFields() {
   renderSavedAddresses();
   $$('#detailsForm .err').forEach(e => e.textContent = ''); $$('#detailsForm .bad').forEach(i => i.classList.remove('bad'));
 }
+function updateTimeSelectDisabled(hrId, mnId, apId) {
+  const hr = $('#' + hrId), mn = $('#' + mnId), ap = $('#' + apId);
+  if (!hr || !mn || !ap) return;
+  const now = nowIstHHMM(), [nowH, nowM] = now.split(':').map(Number);
+  const selAp = ap.value || 'PM';
+  // Disable AM if current IST is already >= 12:00 PM
+  const amOpt = [...ap.options].find(o => o.value === 'AM');
+  if (amOpt) amOpt.disabled = nowH >= 12;
+  // Disable hours outside 11:00-23:00 or in the past
+  [...hr.options].forEach(o => {
+    if (!o.value) return;
+    let h24 = Number(o.value) % 12;
+    if (selAp === 'PM') h24 += 12;
+    const outOfHours = h24 < 11 || h24 > 23;
+    const pastHour = h24 < nowH || (h24 === nowH && nowM >= 59);
+    o.disabled = outOfHours || pastHour;
+  });
+  // Disable minutes in the past for current hour, or > 00 for 11 PM (23:00)
+  const selH24 = hr.value ? ((Number(hr.value) % 12) + (selAp === 'PM' ? 12 : 0)) : -1;
+  [...mn.options].forEach(o => {
+    if (!o.value) return;
+    const mVal = Number(o.value);
+    const pastMin = selH24 === nowH && mVal < nowM;
+    const pastClose = selH24 === 23 && mVal > 0;
+    o.disabled = pastMin || pastClose;
+  });
+}
+function syncTimeSelects(v, hrId, mnId, apId) {
+  const hr = $('#' + hrId), mn = $('#' + mnId), ap = $('#' + apId);
+  if (!hr || !mn || !ap) return;
+  if (!mn.options.length) {
+    mn.innerHTML = '<option value="">Min</option>' + Array.from({ length: 60 }, (_, i) => {
+      const s = String(i).padStart(2, '0');
+      return `<option value="${s}">${s}</option>`;
+    }).join('');
+  }
+  if (!v || !/^\d{2}:\d{2}$/.test(v)) { hr.value = ''; mn.value = ''; ap.value = 'PM'; updateTimeSelectDisabled(hrId, mnId, apId); return; }
+  const [h, m] = v.split(':').map(Number);
+  hr.value = String((h % 12) || 12).padStart(2, '0');
+  mn.value = String(m).padStart(2, '0');
+  ap.value = h < 12 ? 'AM' : 'PM';
+  updateTimeSelectDisabled(hrId, mnId, apId);
+}
+function readTimeSelects(hrId, mnId, apId, fieldName) {
+  const hr = $('#' + hrId)?.value, mn = $('#' + mnId)?.value, ap = $('#' + apId)?.value;
+  const hidden = $(`#detailsForm input[name=${fieldName}]`);
+  if (!hidden) return;
+  updateTimeSelectDisabled(hrId, mnId, apId);
+  if (!hr || !mn) { hidden.value = ''; return; }
+  let h = Number(hr) % 12;
+  if (ap === 'PM') h += 12;
+  hidden.value = String(h).padStart(2, '0') + ':' + mn;
+}
 function fillForm() {
   const f = $('#detailsForm');
   if (authUser && userProfile) {
     if (!String(draft.name || '').trim() && userProfile.name) draft.name = userProfile.name;
     if (!String(draft.mobile || '').trim() && userProfile.mobile) draft.mobile = userProfile.mobile;
-    saveDraft();
   }
+  const defTime = defaultIstTimePlus30();
+  if (defTime) {
+    if (!draft.arrivalTime || draft.arrivalTime < nowIstHHMM()) draft.arrivalTime = defTime;
+    if (!draft.pickup || draft.pickup < nowIstHHMM()) draft.pickup = defTime;
+  }
+  saveDraft();
   f.querySelectorAll('input[name=type]').forEach(r => { r.checked = r.value === (draft.type || 'dinein'); });
   [...f.elements].forEach(el => { if (el.name && el.name !== 'type') el.value = draft[el.name] ?? ''; });
+  syncTimeSelects(draft.pickup, 'pickupHr', 'pickupMin', 'pickupAmp');
+  syncTimeSelects(draft.arrivalTime, 'arrivalHr', 'arrivalMin', 'arrivalAmp');
   updateFields();
 }
 function submitDetails() {
@@ -224,7 +304,9 @@ function submitDetails() {
 const addrOf = o => [o.house, o.street, o.area, o.city, o.pin].filter(Boolean).join(', ') + (o.landmark ? ' (near ' + o.landmark + ')' : '');
 function custRows(o) {
   const L = [['Order type', typeLabel(o.type)], ['Customer name', o.name], ['Mobile', o.mobile]];
-  if (o.type === 'dinein') L.push(['Table number', o.table], ['Guests', o.guests]);
+  if (o.type === 'dinein' && o.arrivalTime) L.push(['Preferred Arrival Time', fmtTime(o.arrivalTime)]);
+  if (o.type === 'dinein' && o.table) L.push(['Table number', o.table]);
+  if (o.type === 'dinein' && o.guests) L.push(['Guests', o.guests]);
   if (o.type === 'takeaway' && o.pickup) L.push(['Pickup time', fmtTime(o.pickup)]);
   if (o.type === 'delivery') { const a = o.house ? addrOf(o) : o.address; if (a) L.push(['Delivery address', a]); }
   return L.map(([k, v]) => `<p class="kv"><b>${k}</b><span>${esc(v)}</span></p>`).join('');
@@ -273,27 +355,29 @@ function buildOrder(c, pay, payStatus, extra = {}) {
   const o = {
     id: 'FD' + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 36).toString(36).toUpperCase(),
     ts: Date.now(), token, type: t, name: String(d.name).trim(), mobile: String(d.mobile).trim(),
-    ...pick(t === 'dinein', 'table', 'guests'), ...pick(t === 'takeaway', 'pickup'), ...pick(t === 'delivery', 'house', 'street', 'area', 'city', 'pin', 'landmark'),
+    ...pick(t === 'dinein', 'arrivalTime'), ...pick(t === 'takeaway', 'pickup'), ...pick(t === 'delivery', 'house', 'street', 'area', 'city', 'pin', 'landmark'),
     items: lines().map(l => ({ id: l.item.id, name: l.item.name, qty: l.qty, price: l.item.price, veg: l.item.veg, instr: inst[l.item.id] || '' })),
     sub: c.sub, discount: c.discount, coupon: c.code, tax: c.tax, fee: c.fee, total: c.total, pay, payStatus, ...extra
   };
-  if (o.guests) o.guests = Number(o.guests);
   return o;
 }
 async function finishOrder(o) {   // the cart is cleared only after the order has been created
   try {
+    const svc = window.FoodiesFirebase;
+    const liveUser = (svc && svc.getCurrentUser && svc.getCurrentUser()) || authUser;
+    if (!isAuthedUser(liveUser) || !svc || !svc.isConfigured()) {
+      placing = false;
+      payBtn(btnLabel(draft.type, draft.pay), false);
+      if (window.openLoginForCheckout) window.openLoginForCheckout('payment');
+      else toast('Please log in to place your order.');
+      return;
+    }
     if (!orders.some(x => x.token === o.token)) {
-      if (authUser && window.FoodiesFirebase && window.FoodiesFirebase.isConfigured()) {
-        if (location.protocol !== 'file:') {
-          try { await api('/api/orders', { uid: authUser.uid, type: o.type, coupon, items: o.items.map(i => ({ id: i.id, qty: i.qty })) }); }
-          catch (e) { if (/Authentication|authorized|token|cannot/i.test(e.message)) throw e; }
-        }
-        const saved = await window.FoodiesFirebase.saveOrder(authUser.uid, o);
-        orders.unshift(saved);
-      } else {
-        orders.unshift(o);
-        store.set('fd_orders', orders);
+      if (location.protocol !== 'file:') {
+        await api('/api/orders', { uid: liveUser.uid, type: o.type, coupon, items: o.items.map(i => ({ id: i.id, qty: i.qty })) });
       }
+      const saved = await svc.saveOrder(liveUser.uid, o);
+      orders.unshift(saved);
       cart = {}; inst = {}; coupon = ''; draft.pay = ''; saveDraft(); saveCart();
     }
     placing = false; token = ''; location.hash = '#confirm';
@@ -304,6 +388,12 @@ async function finishOrder(o) {   // the cart is cleared only after the order ha
   }
 }
 function placeOrder() {
+  const liveUser = (window.FoodiesFirebase && window.FoodiesFirebase.getCurrentUser && window.FoodiesFirebase.getCurrentUser()) || authUser;
+  if (!isAuthedUser(liveUser)) {
+    if (window.openLoginForCheckout) window.openLoginForCheckout('payment');
+    else toast('Please log in to place your order.');
+    return;
+  }
   if (paid) return confirmPaid();
   if (placing || !count()) return;
   if (!valid(draft)) { location.hash = '#details'; return; }
@@ -315,6 +405,12 @@ function placeOrder() {
   setTimeout(() => finishOrder(buildOrder(calc(t), pay, PAYS[pay].online ? 'Paid (demo: no money charged)' : pay === 'cod' ? 'Pending: pay cash on delivery' : 'Pending: pay at the restaurant')), 900);
 }
 async function payOnline(t, pay) {
+  const liveUser = (window.FoodiesFirebase && window.FoodiesFirebase.getCurrentUser && window.FoodiesFirebase.getCurrentUser()) || authUser;
+  if (!isAuthedUser(liveUser)) {
+    placing = false;
+    if (window.openLoginForCheckout) window.openLoginForCheckout('payment');
+    return;
+  }
   payBtn('Opening secure payment…', true);
   const reset = msg => { if (paid) return; placing = false; payBtn(btnLabel(t, pay), false); if (msg) toast(msg); };
   try {
@@ -369,7 +465,7 @@ const stageOf = o => {
   if (/ready|out for delivery|dispatch|pickup|serve/.test(s)) return Math.min(3, flow.length - 1);
   return 0;
 };
-const when = o => new Date(o.ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const when = o => new Date(o.ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata', hour12: true });
 const timeline = (flow, i, allDone) => `<div class="steps">${flow.map((s, k) => `<div class="st ${k < i || (k === i && allDone) ? 'done' : k === i ? 'cur' : ''}"><i>${k < i || (k === i && allDone) ? '✓' : k === i ? '●' : ''}</i><span>${s}</span></div>`).join('')}</div>`;
 function downloadInvoice(id) {
   const o = orders.find(x => x.id === id); if (!o) return;
@@ -442,7 +538,20 @@ function route() {
   if (v === 'checkout') v = 'details';
   if (!VIEWS.includes(v)) v = 'home';
   const redirect = (h, msg) => { if (msg) toast(msg); v = h; history.replaceState(null, '', '#' + h); };
-  if (['details', 'summary', 'payment'].includes(v) && !count()) redirect('cart', 'Your cart is empty. Add a dish first.');
+  if (['details', 'summary', 'payment'].includes(v)) {
+    if (!count()) redirect('cart', 'Your cart is empty. Add a dish first.');
+    else if (!authReady) {
+      if (window.FoodiesFirebase && window.FoodiesFirebase.waitReady) {
+        window.FoodiesFirebase.waitReady().then(() => setTimeout(route, 80));
+      }
+      v = 'cart';
+    } else if (!isAuthedUser(authUser)) {
+      const desired = v;
+      redirect('cart');
+      if (window.openLoginForCheckout) window.openLoginForCheckout(desired);
+      else toast('Please log in to place your order.');
+    }
+  }
   if (['summary', 'payment'].includes(v) && !valid(draft)) redirect('details', 'Please complete your details first.');
   if (v === 'confirm' && !orders.length) redirect('orders');
   view = v; document.body.dataset.view = v;
@@ -925,10 +1034,16 @@ function authInit() {
   function bindFirebase() {
     const svc = fb();
     if (!svc) return;
-    svc.onAuthChange(user => { syncSignedInUser(user); });
+    svc.onAuthChange(user => { authReady = true; syncSignedInUser(user); });
   }
   if (fb()) bindFirebase();
   window.addEventListener('fd:fb-ready', bindFirebase, { once: true });
+  window.openLoginForCheckout = (targetView = 'details') => {
+    openAuth('login');
+    postAuthView = targetView;
+    showNotice('loginNotice', 'Please log in to place your order.', 'warn');
+    toast('Please log in to place your order.');
+  };
 
   async function ensureConfigured(noticeId) {
     const svc = fb();
@@ -1217,7 +1332,12 @@ document.addEventListener('click', e => {
   else if (d.cq) changeQty(d.id, +d.cq);
   else if (d.rm) { delete cart[d.rm]; delete inst[d.rm]; saveCart(); toast('Item removed'); }
   else if (d.cat) { cat = d.cat; renderMenu(); }
-  else if (d.go) location.hash = '#' + d.go;
+  else if (d.go) {
+    if (['details', 'summary', 'payment'].includes(d.go) && count() && !isAuthedUser(authUser)) {
+      if (window.openLoginForCheckout) window.openLoginForCheckout(d.go);
+      else toast('Please log in to place your order.');
+    } else location.hash = '#' + d.go;
+  }
   else if (d.coupon === 'apply') applyCoupon();
   else if (d.coupon === 'remove') { coupon = ''; couponMsg = ''; saveCart(); }
   else if ('place' in d) placeOrder();
@@ -1240,6 +1360,16 @@ document.addEventListener('input', e => {
   if (e.target.closest('#detailsForm')) { draft = readForm(); saveDraft(); }
 });
 document.addEventListener('change', e => {
+  if (e.target.closest('#pickupTime12')) {
+    readTimeSelects('pickupHr', 'pickupMin', 'pickupAmp', 'pickup');
+    draft = readForm(); saveDraft();
+    setErr($('#detailsForm input[name=pickup]'), validateTimeField(draft.pickup, 'preferred pickup time'));
+  }
+  if (e.target.closest('#arrivalTime12')) {
+    readTimeSelects('arrivalHr', 'arrivalMin', 'arrivalAmp', 'arrivalTime');
+    draft = readForm(); saveDraft();
+    setErr($('#detailsForm input[name=arrivalTime]'), validateTimeField(draft.arrivalTime, 'preferred arrival time'));
+  }
   if (e.target.name === 'pay') { draft.pay = e.target.value; saveDraft(); if (!placing && !paid) payBtn(btnLabel(draft.type, draft.pay), false); }
   if (e.target.name === 'type' && e.target.closest('#detailsForm')) { draft = readForm(); saveDraft(); updateFields(); }
 });

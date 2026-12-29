@@ -9,7 +9,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Mukta:wght@400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 
 <body>
@@ -148,12 +148,54 @@
         <label>Customer name<input name="name" autocomplete="name"><small class="err"></small></label>
         <label>Mobile number<input name="mobile" inputmode="numeric" maxlength="10" autocomplete="tel"
             placeholder="10-digit number"><small class="err"></small></label>
-        <label data-for="dinein">Table number<input name="table" maxlength="5" placeholder="e.g. 7"><small
-            class="err"></small></label>
-        <label data-for="dinein">Number of guests<input name="guests" type="number" min="1" max="20" inputmode="numeric"
-            placeholder="1 to 20"><small class="err"></small></label>
-        <label data-for="takeaway" hidden>Preferred pickup time<input name="pickup" type="time" min="11:00"
-            max="23:00"><small class="err"></small></label>
+        <div class="field" data-for="dinein">
+          <span class="field-lbl">Preferred Arrival Time (IST)</span>
+          <input type="hidden" name="arrivalTime">
+          <div class="time12" id="arrivalTime12" role="group" aria-label="Preferred Arrival Time">
+            <div class="time12-col"><span>Hour</span>
+              <select id="arrivalHr" aria-label="Hour">
+                <option value="">Hour</option>
+                <option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option>
+                <option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option>
+                <option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
+              </select>
+            </div>
+            <div class="time12-col"><span>Minute</span>
+              <select id="arrivalMin" aria-label="Minute"></select>
+            </div>
+            <div class="time12-col"><span>AM/PM</span>
+              <select id="arrivalAmp" aria-label="AM or PM">
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+          </div>
+          <small class="err"></small>
+        </div>
+        <div class="field" data-for="takeaway" hidden>
+          <span class="field-lbl">Preferred pickup time (IST)</span>
+          <input type="hidden" name="pickup">
+          <div class="time12" id="pickupTime12" role="group" aria-label="Preferred pickup time">
+            <div class="time12-col"><span>Hour</span>
+              <select id="pickupHr" aria-label="Hour">
+                <option value="">Hour</option>
+                <option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option>
+                <option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option>
+                <option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
+              </select>
+            </div>
+            <div class="time12-col"><span>Minute</span>
+              <select id="pickupMin" aria-label="Minute"></select>
+            </div>
+            <div class="time12-col"><span>AM/PM</span>
+              <select id="pickupAmp" aria-label="AM or PM">
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+          </div>
+          <small class="err"></small>
+        </div>
         <div id="savedAddrWrap" class="saved-addr" hidden>
           <span class="saved-addr-lbl">Saved delivery addresses</span>
           <div id="savedAddrChips" class="chips"></div>
@@ -608,7 +650,7 @@
 
   <script src="firebase-config.js?v=2"></script>
   <script type="module" src="firebase-service.js?v=4"></script>
-  <script src="script.js?v=12"></script>
+  <script src="script.js?v=14"></script>
 </body>
 
 </html>
